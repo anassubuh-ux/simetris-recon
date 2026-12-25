@@ -3,6 +3,8 @@
 
 (function () {
   'use strict';
+  if (window.__reconNAS) return;   // sudah berjalan (mis. Tampermonkey + bookmark)
+  window.__reconNAS = true;
 
   // ================= Sidebar (dipakai ketiga halaman) =================
   // Menempel di kanan setinggi layar. Di layar lebar halaman SIMETRIS digeser agar tidak tertutup;
