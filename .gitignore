@@ -1,0 +1,10 @@
+# hanya gambar contoh di folder gambar/ yang boleh masuk; hasil unduhan memuat identitas pasien
+*.png
+*.jpg
+*.jpeg
+*.pptx
+*.pdf
+*.zip
+!gambar/*.png
+!ekstensi-chrome/icons/*.png
+.DS_Store
