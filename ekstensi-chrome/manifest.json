@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Recon X-ray, Lab & Kesan SIMETRIS",
+  "version": "4.11.0",
+  "description": "HLR SIMETRIS: Buat Recon (X-ray PNG), Recon Lab (teks lab/AGD), SS Kesan (gambar kesan ekspertise).",
+  "icons": {
+    "16": "icons/16.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://hlr.simetris.net/*",
+        "http://hlr.simetris.net/*"
+      ],
+      "js": [
+        "recon.js"
+      ],
+      "run_at": "document_idle",
+      "world": "MAIN"
+    }
+  ]
+}
