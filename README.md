@@ -4,6 +4,14 @@ Sidebar tambahan untuk SIMETRIS (hlr.simetris.net) RSUP Dr. Sardjito: menyusun r
 
 Dibuat oleh NAS. Bukan aplikasi resmi RSUP Dr. Sardjito maupun UGM.
 
+## Unduh
+
+### [⬇ Unduh pemasang (.html)](https://github.com/anassubuh-ux/simetris-recon/releases/latest/download/pasang-simetris-recon.html)
+
+Buka file ini di browser. Ada tiga cara pasang di dalamnya, termasuk yang tanpa Tampermonkey.
+
+Atau unduh langsung: [**⬇ Script Tampermonkey (.js)**](https://github.com/anassubuh-ux/simetris-recon/releases/latest/download/simetris-recon-xray.user.js) · [**⬇ Ekstensi Chrome/Edge (.zip)**](https://github.com/anassubuh-ux/simetris-recon/releases/latest/download/recon-xray-simetris-chrome.zip)
+
 ## Fitur
 
 | Menu | Yang bisa dilakukan |
@@ -26,17 +34,13 @@ Semua nama, gambar, dan hasil di atas adalah data contoh, bukan pasien.
 
 ## Pasang
 
-Pilih salah satu, jangan keduanya.
+Pilih salah satu. Langkah lengkapnya ada di file pemasang.
 
-**Tampermonkey**
-1. Pasang ekstensi Tampermonkey di browser.
-2. Buat script baru, hapus isinya, lalu tempel isi `simetris-recon-xray.user.js`.
-3. Simpan dan muat ulang SIMETRIS.
-
-**Ekstensi Chrome**
-1. Unduh repo ini (Code > Download ZIP) dan ekstrak.
-2. Buka `chrome://extensions`, nyalakan Developer mode.
-3. Klik Load unpacked, pilih folder `ekstensi-chrome`.
+| Cara | Cocok untuk | Catatan |
+|---|---|---|
+| Bookmark | Chrome, Edge, Safari di komputer | Tidak memasang apa pun. Diklik setiap kali membuka halaman SIMETRIS |
+| Ekstensi | Chrome, Edge | Dipasang sekali, sidebar muncul otomatis |
+| Tampermonkey | Chrome, Edge, Safari | Dipasang sekali, sidebar muncul otomatis |
 
 ## Keamanan data
 
