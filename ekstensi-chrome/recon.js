@@ -166,7 +166,7 @@
     const estH = rows * (bh + 2 * border) + (rows + 1) * gap;
     // ukuran huruf proporsional terhadap lebar panel (bukan seluruh gambar) agar panel sempit tidak padat
     const fs = Math.max(13, Math.round(Math.min(bw, bh * 1.2) * 0.026));
-    const headerH = Math.round(fs * 6.1);   // nama besar + 3 baris
+    const headerH = Math.round(fs * 6.6);   // nama besar + 3 baris
     const pw = bw + 2 * border, ph = headerH + bh + 2 * border;
     const W = cols * pw + (cols + 1) * gap, H = rows * ph + (rows + 1) * gap;
     const panels = list.map((it, i) => {
@@ -225,9 +225,44 @@
     if (/^(F|P|W|FEMALE|PEREMPUAN|WANITA)/.test(v)) return 'Female';
     return String(g || '').trim();
   }
-  // "THORAX PA" -> "Thorax PA"; singkatan <= 3 huruf (AP, PA, LAT) tetap kapital
+  // "FEMUR SINISTRA (AP + LAT)" -> "Femur Sinistra (AP + Lat)"; singkatan <= 3 huruf lain (AP, PA) tetap kapital
   function examName(t) {
-    return String(t || '').trim().split(/(\s+|[()+\/,-])/).map(w => /^[A-Za-z]{4,}$/.test(w) && !/^MSCT$/i.test(w) ? w[0].toUpperCase() + w.slice(1).toLowerCase() : w).join('');
+    if (!/[A-Za-z0-9]/.test(t || '')) return '';   // SIMETRIS mengisi "*" bila nama pemeriksaan kosong
+    return String(t).trim().replace(/\s+/g, ' ').split(/(\s+|[()+\/,-])/).map(w => /^LAT$/i.test(w) || (/^[A-Za-z]{4,}$/.test(w) && !/^MSCT$/i.test(w)) ? w[0].toUpperCase() + w.slice(1).toLowerCase() : w).join('');
+  }
+  // 12-06-2026 -> 12-Jun-2026
+  function dmy(d) {
+    const m = String(d || '').trim().match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/), B = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return m && B[m[2] - 1] ? `${m[1].padStart(2, '0')}-${B[m[2] - 1]}-${m[3]}` : String(d || '').trim() || '-';
+  }
+  // usia >= 18 tahun: "50Y"; di bawahnya: "15Y 1M"
+  function usiaPendek(dob, date) { const t = usia(dob, date), m = String(t).match(/^(\d+)Y/); return m && +m[1] >= 18 ? m[0] : t; }
+  // nama maks. 15 huruf & tidak menabrak nama RS: kata paling belakang disingkat jadi inisial lebih dulu
+  function namaPendek(nama, muat) {
+    const w = String(nama || '').trim().toUpperCase().split(/\s+/), ok = () => { const t = w.join(' '); return t.length <= 15 && muat(t); };
+    for (let i = w.length - 1; i > 0 && !ok(); i--) if (w[i].replace(/\W/g, '').length > 1) w[i] = w[i][0] + '.';
+    while (w.length > 1 && !ok()) w.pop();
+    while (w[0].length > 1 && !ok()) w[0] = w[0].slice(0, -1);
+    return w.join(' ');
+  }
+  // identitas di kepala gambar (dipakai X-ray & CT). Jarak dalam satuan ukuran huruf, diambil dari contoh pengguna.
+  function drawHead(c, x, y, w, fs, p, st, extra) {
+    const pad = fs * 1.12, inner = w - 2 * pad, L = x + pad, R = x + w - pad;
+    let big = fs * 1.2; const set = (f, b) => { c.font = `${b ? 'bold ' : ''}${f}px ${FONT}`; };
+    c.fillStyle = '#fff'; c.textBaseline = 'alphabetic';
+    set(big, true); const hw = c.measureText(HOSPITAL).width; if (hw > inner * 0.5) { big *= inner * 0.5 / hw; set(big, true); }
+    const room = inner - c.measureText(HOSPITAL).width - fs * 0.9;
+    c.textAlign = 'left'; c.fillText(namaPendek(p.patient_name, t => c.measureText(t).width <= room), L, y + fs * 1.85);
+    c.textAlign = 'right'; c.fillText(HOSPITAL, R, y + fs * 1.85);
+    const left = [`${p.patient_rm || '-'}`, `${dmy(p.patient_birthdate)}`, `${[usiaPendek(p.patient_birthdate, st.date), sexFull(p.patient_gender)].filter(Boolean).join(' / ') || '-'}`];
+    const right = [`${dmy(st.date)}`, `${st.time || '-'}`, examName(st.desc), extra || ''];
+    for (let k = 0; k < 4; k++) {
+      const yy = y + fs * (3.12 + 1.16 * k), a = left[k] || '', b = right[k]; set(fs);
+      c.textAlign = 'left'; if (a) c.fillText(a, L, yy);
+      const max = inner - (a ? c.measureText(a).width + fs * 0.8 : 0); let f = fs;
+      while (f > fs * 0.55 && c.measureText(b).width > max) set(f -= 0.5);
+      c.textAlign = 'right'; if (b) c.fillText(b, R, yy);
+    }
   }
 
   function drawComposite(canvas, scale) {
@@ -239,7 +274,6 @@
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, g.W, g.H);
     const p = (data && data.pasien) || {};
-    const lh = Math.round(g.fs * 1.22), pad = Math.round(g.fs * 0.55);
     g.panels.forEach(P => {
       const it = P.it;
       // bingkai putih
@@ -254,27 +288,7 @@
       ctx.drawImage(pic.el, -v.cx * v.s, -v.cy * v.s, pic.w * v.s, pic.h * v.s);
       ctx.restore();
       // identitas
-      ctx.fillStyle = '#fff'; ctx.textBaseline = 'top';
-      ctx.font = `bold ${g.fs}px ${FONT}`;
-      const tx = P.x + g.border + pad, ty = P.y + g.border + pad;
-      ctx.textAlign = 'left';
-      // baris 1 tebal & lebih besar, baris 2-4 huruf biasa
-      const big = Math.round(g.fs * 1.22);
-      const rowY = k => k === 0 ? ty : ty + Math.round(big * 1.15) + (k - 1) * lh;
-      const maxW = P.w * 0.5 - pad;   // tiap kolom maks. setengah panel agar tidak bertabrakan
-      const put = (t, k, x) => {
-        let f = k === 0 ? big : g.fs; const w = k === 0 ? 'bold ' : '';
-        ctx.font = `${w}${f}px ${FONT}`;
-        while (f > g.fs * 0.6 && ctx.measureText(t).width > maxW) { f -= 1; ctx.font = `${w}${f}px ${FONT}`; }
-        ctx.fillText(t, x, rowY(k) + (k === 0 ? 0 : 0));
-      };
-      const age = usia(p.patient_birthdate, it.date), sx = sexFull(p.patient_gender);
-      // urutan: Nama / MR / DOB / jenis kelamin - usia
-      [(p.patient_name || '').trim().toUpperCase(), p.patient_rm || '', slash(p.patient_birthdate), [sx, age].filter(Boolean).join(' - ')]
-        .forEach((t, k) => put(t, k, tx));
-      ctx.textAlign = 'right';
-      const rx = P.x + P.w - g.border - pad;
-      [HOSPITAL, it.time, slash(it.date), examName(it.desc)].forEach((t, k) => put(t, k, rx));
+      drawHead(ctx, P.x + g.border, P.y + g.border, P.w - 2 * g.border, g.fs, p, it);
     });
     return g;
   }
@@ -654,7 +668,7 @@
   }
 
   function ctGeom() {
-    const cw = 480, ch = 370, gap = 5, fs = 34, head = Math.round(fs * 7.2);
+    const cw = 480, ch = 370, gap = 5, fs = 34, head = Math.round(fs * 7.6);
     const rows = Math.ceil(ctPos().length / ct.cols);   // jumlah baris mengikuti jumlah gambar
     return { cw, ch, gap, fs, head, rows, W: ct.cols * (cw + gap) + gap, H: head + rows * (ch + gap) + gap };
   }
@@ -665,16 +679,7 @@
     const c = canvas.getContext('2d'); c.setTransform(scale, 0, 0, scale, 0, 0);
     c.fillStyle = '#000'; c.fillRect(0, 0, g.W, g.H);
     // identitas, gaya sama dengan Recon X-ray
-    const pad = 22, big = Math.round(g.fs * 1.22), lh = Math.round(g.fs * 1.22);
-    const put = (t, k, right) => {
-      let f = k ? g.fs : big; const b = k ? '' : 'bold '; c.font = `${b}${f}px ${FONT}`;
-      while (f > g.fs * 0.6 && c.measureText(t).width > g.W / 2 - 2 * pad) c.font = `${b}${--f}px ${FONT}`;
-      c.fillText(t, right ? g.W - pad : pad, k ? pad + Math.round(big * 1.15) + (k - 1) * lh : pad);
-    };
-    c.fillStyle = '#fff'; c.textBaseline = 'top'; c.textAlign = 'left';
-    [(p.patient_name || '').trim().toUpperCase(), p.patient_rm || '', slash(p.patient_birthdate), [sexFull(p.patient_gender), usia(p.patient_birthdate, S.date)].filter(Boolean).join(' - ')].forEach((t, k) => put(t, k));
-    c.textAlign = 'right';
-    [HOSPITAL, S.time, slash(S.date), examName(S.desc).replace(/\s+/g, ' '), `${S.name}${ctMpr() ? ' - ' + CT_PLANE[ct.plane] + ' (rekonstruksi)' : ''}`].forEach((t, k) => put(t, k, true));
+    drawHead(c, 0, 0, g.W, g.fs, p, S, `${S.name}${ctMpr() ? ' - ' + CT_PLANE[ct.plane] + ' (rekonstruksi)' : ''}`);
     // garis kisi
     c.fillStyle = '#9a9a9a'; c.fillRect(0, g.head, g.W, g.H - g.head);
     c.fillStyle = '#000';
