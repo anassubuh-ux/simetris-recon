@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         SIMETRIS Recon X-ray (PNG) + Recon Lab + SS Kesan
 // @namespace    recon-xray-sardjito
-// @version      4.11.1
+// @version      4.12.2
 // @author       NAS
 // @icon         data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAABgFBMVEXl3x3c2VugnzClsZkQrVLR1ZKyyCPo7yIArDkAnVlqpClfq1B/6RViyjiDkl7/qgDV5BPi6Aw8YTQAT58stEY//38/wkJxaV+qqgCqqlWZzDOL0EXKv47I3MEAAAD+9AAFpU///gBvxS7u6geu2RpMuznS5Q8AnVaGzSeX0iMtskP89QT88wHM2xP78QM8tj4GqFb78wcA/wAkrkVcwDT78wT89AJ3llGLqGwEplEEp1Fqh0qi1SD47QoJpFECqFEDs1UCpFCvujHl3AgAf39TdTZ8mmOVpC7HxBXS1ivP1Uv47QaGmlClum27xVQCplBRd0lshimIiHGasnG2uRKjtVD/vwDl3Czu6hH77wPz7QXn5Czo6E/09fheg0xkek1zenV10DGcmJaRqE6asU2rw5CvxKXDuSvNxy/57gXp6fAAaJYA/386XDA/vz9NbU1vdjJ2hmN6kz2Hh4OCmDKZtomjqRKmp5K1xnW+4RbBvq/MzCrFzkjLw7va2gDH03N+2XxTAAAAgHRSTlMI////Ef///wSW6P8E7f8DYZL/ENQE//8DAwUL//8A/v4C/v39/v7+/v7+TdL/kv8PMQH+/myu//9Os//8LyvM/nD//wL///////9N////kP///////wT/FLLK/////////v////////9m/w8C/wT///////////////8K//8H/5UywjkAAAZASURBVHhepVfln+Q2DJ3d4zJzLUVmTzKww3CLtwzH3GO+MnP7r/dnZyBDW9KnmSR+1pNk6TnHZluJtXBppXTys0O+YblDXp45udBexqOMlRZmf3UIwAJjpbPLuNJaZP73DJsNsMAW24iIy8t4tjQbYSbAmYVFxJUWYqu91G6XFmb5MBOgxFrLWCohMvZ2qVT6TxRWlnAJsTV7sbdDghgxdrTlo7DU+uLfexBFqdOGPn2zvXw0+rX3f8JmeOA/z+VO52OA66+91f6QsfBoik0FiCKWr8cwtDgunJ6BMAkQRVH0fsEvVsJQVRIJ5f8Vwpt/RCFiBQBBiKi1D6JGlJZDgf3xTyhE5RzLg62EtcKhNSSwghoJ8uzX8t95EEURj2vCaSTTlcitltIoUlVZ0fhyLY4nSIzGwL+O4R5qMiSomLqPWDVdawjRnYjZIME9GwGIGMuVldPOUiKdRieJDEnnCZBKELFbzo0lNAvgkwcK0Rjlt7MKBAchQHEhPSdrES3U8yMJzQCE4CtEqchpJxQn5QyXZJwyXEmNgozUNiR0GMshwBWWB+AVbSyhtkpI4cgKEMISOQtKoZaGnBYAWR+GAFF0A0DqqndU/CxICN4vRdW10gru0PmXHOoZFwYAUVQGsFomFlFxKcWgkD0OF7LIuURjCCVAeZjNIQC7DhylNIjKSCsg4ZBsPrzJ+XeNE9scuJGGOy0kagGvD9f1AXJsF4C0sZ4/SQWrzf358+u3Lz76c3vjxUaTA7fS70CmUgHYHZAYeOAjiEWSKLkzCi51Gs1m5/b6+qOdvXMbFzd2ADhXQmhjZRrHsUKqA4DRhktUwhiArfPrG81mo9NsNBvnO83m9xyAS6kcGkIXDmdqfQ/qwMGhMUhKWuCQvNE5+O6Vg7nfHvzU6Kyfa2z7mHZfVIkmIVEB1McA8gBKkyWtrA3HP1l9ePn4wd7GzdWHB3s7aUo4kXLOSjRDDn0PyhysdqbiOBn/7dp659yDxv5qcnBze/Pp6uVPAoItAnkOEnj/YPcBTnOo+sNHoiIAOBz//M7n32yvPoHVRztr35z7cj8AKLLCH08EGAcoA/jTi+K4TBlsnm9wgPm1i58Av7z9wP/xYSQVABScHotBDXh4kwiTVvAaXwOYf/erZqhEuJo+NRZc2Adqk1lIoY0cHAEOT+7P72WaM4BBJVOAG2MAcc8DJZLMCv786Z2bWQShoAfAZwAMtg929fnVzccnRp+loZoAKPQ9SCn37OqtOb53bIREPwbjFK4N3mRt7tYcJF/+ln3UC9VEFthuSi5UUd/4sefHLiWb/hwMLE3jIAmDQopY3voWLjPLYevuhbtP4IUjWVDr178zbIv9SrzCairMgOxuaxfuX5jf+moEwPup7w2b2qAflAGCczZL4aNbR7YufZ2NYspAwLOJwVKrx1XvQiUL8OOtX+CHI72z6EsZ/MhF5HGh39mzcyE9JwZUP5L8lbtf/3B7v8/Kz5gwre8N+lFGI0XRtbRGUBGGlsxh6/6RHzuP05MMkMgqD5lCyE/tyjlIXSgqkmkknv7y++8bH/cAhDRBM6Am2GVXJmIQsVycloLvatJPla0L3357p/P44o7nYMmodAPk2dGUmUy+L4YPdJUTFS3wS53Nyz/N/Tm3v6Y4VblNBYsAyAimLEAeAgmqapkISSptjmF3SUaRdhQIwPVpo82P/YJv7a5rKxotByNdUQBZkk6S+NkhGkval2pmso2kMSCQ9loEtbN+LneBgkzzAgGxaNHxEQJjUvdVVvMInqhEjVUrhJ9GgpzGkGJd5BCPKsZRjZRjz9I4oLKeb8DyOokoCeGBsf0nxLaf0eDViDQiMSSlc8UikfJSCX3Dz4zV0dHWs6ASAEQlQJDoKqFI2a4nQL4c4nHFOyF1/3hWK8QAItSUl2my6mWm890+rtdr40Jxqti+VguipFoMM2DZSeMrojApU6deOIKivhbUNhReUOrGa0G3x7teY06q7ely/wpjUb6Wj06det1LiXKtkM+NS9TpQRwG0//6FBcXX1586Yvw9NUpUv2wO1MURR+8tIJL2GKl96beFKamcdTC3XPpLDszffMRiTPdjrIVbP8PgIXPFtvLK4c6cNi9kbGFM6XW0mE3b8bYXyq+PfHnVZydAAAAAElFTkSuQmCC
 // @description  Tombol "Buat Recon" di HLR SIMETRIS > Hasil Radiologi: gabungkan gambar resolusi penuh + identitas pasien jadi satu PNG recon format standar
@@ -180,7 +180,7 @@
     const estH = rows * (bh + 2 * border) + (rows + 1) * gap;
     // ukuran huruf proporsional terhadap lebar panel (bukan seluruh gambar) agar panel sempit tidak padat
     const fs = Math.max(13, Math.round(Math.min(bw, bh * 1.2) * 0.026));
-    const headerH = Math.round(fs * 6.1);   // nama besar + 3 baris
+    const headerH = Math.round(fs * 6.6);   // nama besar + 3 baris
     const pw = bw + 2 * border, ph = headerH + bh + 2 * border;
     const W = cols * pw + (cols + 1) * gap, H = rows * ph + (rows + 1) * gap;
     const panels = list.map((it, i) => {
@@ -239,9 +239,44 @@
     if (/^(F|P|W|FEMALE|PEREMPUAN|WANITA)/.test(v)) return 'Female';
     return String(g || '').trim();
   }
-  // "THORAX PA" -> "Thorax PA"; singkatan <= 3 huruf (AP, PA, LAT) tetap kapital
+  // "FEMUR SINISTRA (AP + LAT)" -> "Femur Sinistra (AP + Lat)"; singkatan <= 3 huruf lain (AP, PA) tetap kapital
   function examName(t) {
-    return String(t || '').trim().split(/(\s+|[()+\/,-])/).map(w => /^[A-Za-z]{4,}$/.test(w) && !/^MSCT$/i.test(w) ? w[0].toUpperCase() + w.slice(1).toLowerCase() : w).join('');
+    if (!/[A-Za-z0-9]/.test(t || '')) return '';   // SIMETRIS mengisi "*" bila nama pemeriksaan kosong
+    return String(t).trim().replace(/\s+/g, ' ').split(/(\s+|[()+\/,-])/).map(w => /^LAT$/i.test(w) || (/^[A-Za-z]{4,}$/.test(w) && !/^MSCT$/i.test(w)) ? w[0].toUpperCase() + w.slice(1).toLowerCase() : w).join('');
+  }
+  // 12-06-2026 -> 12-Jun-2026
+  function dmy(d) {
+    const m = String(d || '').trim().match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/), B = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return m && B[m[2] - 1] ? `${m[1].padStart(2, '0')}-${B[m[2] - 1]}-${m[3]}` : String(d || '').trim() || '-';
+  }
+  // usia >= 18 tahun: "50Y"; di bawahnya: "15Y 1M"
+  function usiaPendek(dob, date) { const t = usia(dob, date), m = String(t).match(/^(\d+)Y/); return m && +m[1] >= 18 ? m[0] : t; }
+  // nama maks. 15 huruf & tidak menabrak nama RS: kata paling belakang disingkat jadi inisial lebih dulu
+  function namaPendek(nama, muat) {
+    const w = String(nama || '').trim().toUpperCase().split(/\s+/), ok = () => { const t = w.join(' '); return t.length <= 15 && muat(t); };
+    for (let i = w.length - 1; i > 0 && !ok(); i--) if (w[i].replace(/\W/g, '').length > 1) w[i] = w[i][0] + '.';
+    while (w.length > 1 && !ok()) w.pop();
+    while (w[0].length > 1 && !ok()) w[0] = w[0].slice(0, -1);
+    return w.join(' ');
+  }
+  // identitas di kepala gambar (dipakai X-ray & CT). Jarak dalam satuan ukuran huruf, diambil dari contoh pengguna.
+  function drawHead(c, x, y, w, fs, p, st, extra) {
+    const pad = fs * 1.12, inner = w - 2 * pad, L = x + pad, R = x + w - pad;
+    let big = fs * 1.2; const set = (f, b) => { c.font = `${b ? 'bold ' : ''}${f}px ${FONT}`; };
+    c.fillStyle = '#fff'; c.textBaseline = 'alphabetic';
+    set(big, true); const hw = c.measureText(HOSPITAL).width; if (hw > inner * 0.5) { big *= inner * 0.5 / hw; set(big, true); }
+    const room = inner - c.measureText(HOSPITAL).width - fs * 0.9;
+    c.textAlign = 'left'; c.fillText(namaPendek(p.patient_name, t => c.measureText(t).width <= room), L, y + fs * 1.85);
+    c.textAlign = 'right'; c.fillText(HOSPITAL, R, y + fs * 1.85);
+    const left = [`${p.patient_rm || '-'}`, `${dmy(p.patient_birthdate)}`, `${[usiaPendek(p.patient_birthdate, st.date), sexFull(p.patient_gender)].filter(Boolean).join(' / ') || '-'}`];
+    const right = [`${dmy(st.date)}`, `${st.time || '-'}`, examName(st.desc), extra || ''];
+    for (let k = 0; k < 4; k++) {
+      const yy = y + fs * (3.12 + 1.16 * k), a = left[k] || '', b = right[k]; set(fs);
+      c.textAlign = 'left'; if (a) c.fillText(a, L, yy);
+      const max = inner - (a ? c.measureText(a).width + fs * 0.8 : 0); let f = fs;
+      while (f > fs * 0.55 && c.measureText(b).width > max) set(f -= 0.5);
+      c.textAlign = 'right'; if (b) c.fillText(b, R, yy);
+    }
   }
 
   function drawComposite(canvas, scale) {
@@ -253,7 +288,6 @@
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, g.W, g.H);
     const p = (data && data.pasien) || {};
-    const lh = Math.round(g.fs * 1.22), pad = Math.round(g.fs * 0.55);
     g.panels.forEach(P => {
       const it = P.it;
       // bingkai putih
@@ -268,27 +302,7 @@
       ctx.drawImage(pic.el, -v.cx * v.s, -v.cy * v.s, pic.w * v.s, pic.h * v.s);
       ctx.restore();
       // identitas
-      ctx.fillStyle = '#fff'; ctx.textBaseline = 'top';
-      ctx.font = `bold ${g.fs}px ${FONT}`;
-      const tx = P.x + g.border + pad, ty = P.y + g.border + pad;
-      ctx.textAlign = 'left';
-      // baris 1 tebal & lebih besar, baris 2-4 huruf biasa
-      const big = Math.round(g.fs * 1.22);
-      const rowY = k => k === 0 ? ty : ty + Math.round(big * 1.15) + (k - 1) * lh;
-      const maxW = P.w * 0.5 - pad;   // tiap kolom maks. setengah panel agar tidak bertabrakan
-      const put = (t, k, x) => {
-        let f = k === 0 ? big : g.fs; const w = k === 0 ? 'bold ' : '';
-        ctx.font = `${w}${f}px ${FONT}`;
-        while (f > g.fs * 0.6 && ctx.measureText(t).width > maxW) { f -= 1; ctx.font = `${w}${f}px ${FONT}`; }
-        ctx.fillText(t, x, rowY(k) + (k === 0 ? 0 : 0));
-      };
-      const age = usia(p.patient_birthdate, it.date), sx = sexFull(p.patient_gender);
-      // urutan: Nama / MR / DOB / jenis kelamin - usia
-      [(p.patient_name || '').trim().toUpperCase(), p.patient_rm || '', slash(p.patient_birthdate), [sx, age].filter(Boolean).join(' - ')]
-        .forEach((t, k) => put(t, k, tx));
-      ctx.textAlign = 'right';
-      const rx = P.x + P.w - g.border - pad;
-      [HOSPITAL, it.time, slash(it.date), examName(it.desc)].forEach((t, k) => put(t, k, rx));
+      drawHead(ctx, P.x + g.border, P.y + g.border, P.w - 2 * g.border, g.fs, p, it);
     });
     return g;
   }
@@ -668,7 +682,7 @@
   }
 
   function ctGeom() {
-    const cw = 480, ch = 370, gap = 5, fs = 34, head = Math.round(fs * 7.2);
+    const cw = 480, ch = 370, gap = 5, fs = 34, head = Math.round(fs * 7.6);
     const rows = Math.ceil(ctPos().length / ct.cols);   // jumlah baris mengikuti jumlah gambar
     return { cw, ch, gap, fs, head, rows, W: ct.cols * (cw + gap) + gap, H: head + rows * (ch + gap) + gap };
   }
@@ -679,16 +693,7 @@
     const c = canvas.getContext('2d'); c.setTransform(scale, 0, 0, scale, 0, 0);
     c.fillStyle = '#000'; c.fillRect(0, 0, g.W, g.H);
     // identitas, gaya sama dengan Recon X-ray
-    const pad = 22, big = Math.round(g.fs * 1.22), lh = Math.round(g.fs * 1.22);
-    const put = (t, k, right) => {
-      let f = k ? g.fs : big; const b = k ? '' : 'bold '; c.font = `${b}${f}px ${FONT}`;
-      while (f > g.fs * 0.6 && c.measureText(t).width > g.W / 2 - 2 * pad) c.font = `${b}${--f}px ${FONT}`;
-      c.fillText(t, right ? g.W - pad : pad, k ? pad + Math.round(big * 1.15) + (k - 1) * lh : pad);
-    };
-    c.fillStyle = '#fff'; c.textBaseline = 'top'; c.textAlign = 'left';
-    [(p.patient_name || '').trim().toUpperCase(), p.patient_rm || '', slash(p.patient_birthdate), [sexFull(p.patient_gender), usia(p.patient_birthdate, S.date)].filter(Boolean).join(' - ')].forEach((t, k) => put(t, k));
-    c.textAlign = 'right';
-    [HOSPITAL, S.time, slash(S.date), examName(S.desc).replace(/\s+/g, ' '), `${S.name}${ctMpr() ? ' - ' + CT_PLANE[ct.plane] + ' (rekonstruksi)' : ''}`].forEach((t, k) => put(t, k, true));
+    drawHead(c, 0, 0, g.W, g.fs, p, S, `${S.name}${ctMpr() ? ' - ' + CT_PLANE[ct.plane] + ' (rekonstruksi)' : ''}`);
     // garis kisi
     c.fillStyle = '#9a9a9a'; c.fillRect(0, g.head, g.W, g.H - g.head);
     c.fillStyle = '#000';
