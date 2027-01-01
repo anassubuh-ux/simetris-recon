@@ -166,7 +166,7 @@
     const estH = rows * (bh + 2 * border) + (rows + 1) * gap;
     // ukuran huruf proporsional terhadap lebar panel (bukan seluruh gambar) agar panel sempit tidak padat
     const fs = Math.max(13, Math.round(Math.min(bw, bh * 1.2) * 0.026));
-    const headerH = Math.round(fs * 6.6);   // nama besar + 3 baris
+    const headerH = Math.round(fs * 6.1);   // nama besar + 3 baris
     const pw = bw + 2 * border, ph = headerH + bh + 2 * border;
     const W = cols * pw + (cols + 1) * gap, H = rows * ph + (rows + 1) * gap;
     const panels = list.map((it, i) => {
@@ -230,13 +230,8 @@
     if (!/[A-Za-z0-9]/.test(t || '')) return '';   // SIMETRIS mengisi "*" bila nama pemeriksaan kosong
     return String(t).trim().replace(/\s+/g, ' ').split(/(\s+|[()+\/,-])/).map(w => /^LAT$/i.test(w) || (/^[A-Za-z]{4,}$/.test(w) && !/^MSCT$/i.test(w)) ? w[0].toUpperCase() + w.slice(1).toLowerCase() : w).join('');
   }
-  // 12-06-2026 -> 12-Jun-2026
-  function dmy(d) {
-    const m = String(d || '').trim().match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/), B = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return m && B[m[2] - 1] ? `${m[1].padStart(2, '0')}-${B[m[2] - 1]}-${m[3]}` : String(d || '').trim() || '-';
-  }
-  // usia >= 18 tahun: "50Y"; di bawahnya: "15Y 1M"
-  function usiaPendek(dob, date) { const t = usia(dob, date), m = String(t).match(/^(\d+)Y/); return m && +m[1] >= 18 ? m[0] : t; }
+  // 12-06-2026 -> 12/06/2026
+  function dmy(d) { const t = String(d || '').trim(); return /^\d{1,2}[-\/]\d{1,2}[-\/]\d{4}/.test(t) ? t.slice(0, 10).replace(/-/g, '/') : t || '-'; }
   // nama maks. 15 huruf & tidak menabrak nama RS: kata paling belakang disingkat jadi inisial lebih dulu
   function namaPendek(nama, muat) {
     const w = String(nama || '').trim().toUpperCase().split(/\s+/), ok = () => { const t = w.join(' '); return t.length <= 15 && muat(t); };
@@ -247,17 +242,17 @@
   }
   // identitas di kepala gambar (dipakai X-ray & CT). Jarak dalam satuan ukuran huruf, diambil dari contoh pengguna.
   function drawHead(c, x, y, w, fs, p, st, extra) {
-    const pad = fs * 1.12, inner = w - 2 * pad, L = x + pad, R = x + w - pad;
-    let big = fs * 1.2; const set = (f, b) => { c.font = `${b ? 'bold ' : ''}${f}px ${FONT}`; };
+    const pad = fs * 0.62, inner = w - 2 * pad, L = x + pad, R = x + w - pad;
+    let big = fs * 1.22; const set = (f, b) => { c.font = `${b ? 'bold ' : ''}${f}px ${FONT}`; };
     c.fillStyle = '#fff'; c.textBaseline = 'alphabetic';
     set(big, true); const hw = c.measureText(HOSPITAL).width; if (hw > inner * 0.5) { big *= inner * 0.5 / hw; set(big, true); }
     const room = inner - c.measureText(HOSPITAL).width - fs * 0.9;
-    c.textAlign = 'left'; c.fillText(namaPendek(p.patient_name, t => c.measureText(t).width <= room), L, y + fs * 1.85);
-    c.textAlign = 'right'; c.fillText(HOSPITAL, R, y + fs * 1.85);
-    const left = [`${p.patient_rm || '-'}`, `${dmy(p.patient_birthdate)}`, `${[usiaPendek(p.patient_birthdate, st.date), sexFull(p.patient_gender)].filter(Boolean).join(' / ') || '-'}`];
-    const right = [`${dmy(st.date)}`, `${st.time || '-'}`, examName(st.desc), extra || ''];
+    c.textAlign = 'left'; c.fillText(namaPendek(p.patient_name, t => c.measureText(t).width <= room), L, y + fs * 1.47);
+    c.textAlign = 'right'; c.fillText(HOSPITAL, R, y + fs * 1.47);
+    const left = [`${p.patient_rm || '-'}`, `${dmy(p.patient_birthdate)}`, `${[sexFull(p.patient_gender), usia(p.patient_birthdate, st.date)].filter(Boolean).join(' - ') || '-'}`];
+    const right = [`${st.time || '-'}`, `${dmy(st.date)}`, examName(st.desc), extra || ''];
     for (let k = 0; k < 4; k++) {
-      const yy = y + fs * (3.12 + 1.16 * k), a = left[k] || '', b = right[k]; set(fs);
+      const yy = y + fs * (2.72 + 1.2 * k), a = left[k] || '', b = right[k]; set(fs);
       c.textAlign = 'left'; if (a) c.fillText(a, L, yy);
       const max = inner - (a ? c.measureText(a).width + fs * 0.8 : 0); let f = fs;
       while (f > fs * 0.55 && c.measureText(b).width > max) set(f -= 0.5);
@@ -549,7 +544,23 @@
   const CT_PLANE = { ori: 'Aksial', cor: 'Koronal', sag: 'Sagital' };
   function ctSer() { return ct.series[ct.si]; }
   function ctMpr() { return ct.plane !== 'ori'; }
-  function ctNonAx() { return /sag|cor/i.test(ctSer().name); }   // serinya sendiri sudah sagital / koronal (mis. MRI)
+  // bidang asli seri dari namanya: 'ori' (aksial), 'cor', 'sag', atau '' bila tidak diketahui
+  function ctPlaneOf(x) {
+    const n = x.name, w = n.split(/[^A-Za-z]+/);
+    if (/sag/i.test(n)) return 'sag';
+    if (w.some(t => /^(cor|kor)(onal)?$/i.test(t)) || /cor(?!d|r|e)/i.test(n)) return 'cor';
+    return w.some(t => /^(ax|tra)/i.test(t)) ? 'ori' : '';
+  }
+  function ctNonAx() { return /^(sag|cor)$/.test(ctPlaneOf(ctSer())); }   // serinya sendiri sudah sagital / koronal
+  function ctMR() { return ctSer().mod === 'MR'; }
+  // MRI: potongannya tebal sehingga tidak disusun ulang; tab bidang memilih seri asli yang paling mirip namanya
+  function ctNative(k) {
+    const tok = n => n.toUpperCase().split(/[^A-Z0-9]+/).filter(t => t && !/^(SAG|COR|KOR|TRA|AX)/.test(t)), cur = tok(ctSer().name);
+    let best = -1, top = -1;
+    ct.series.forEach((x, i) => { if (x.mod !== 'MR' || ctPlaneOf(x) !== k) return; const t = tok(x.name), v = cur.filter(q => t.includes(q)).length + (x.urls.length > 3 ? 0.5 : 0); if (v > top) { top = v; best = i; } });
+    return best;
+  }
+  function ctUse(i) { ct.si = i; ct.sl = {}; ct.w = ct.h = 0; ct.tok++; Object.values(ct.P).forEach(q => { q.a = q.b = q.s = null; }); ctRender(); }
 
   // jumlah posisi pada bidang terpilih, dan posisi yang tampil di grid
   function ctLen() { return ct.plane === 'ori' ? ctSer().urls.length : ct.plane === 'cor' ? (ct.h || 512) : (ct.w || 512); }
@@ -583,7 +594,7 @@
       S.gain = Math.min(1.4, Math.max(1, 1.4 - (m - 50) * 0.4 / 30));
     }
     const N = S.urls.length;
-    if (S.ratio || !ctMpr() || keys.length < N) return;
+    if (S.ratio || !ctMpr() || keys.length < Math.max(10, N * 0.8)) return;   // beberapa potongan yang gagal dimuat tidak menghalangi
     const f = w / 256, X = 256, Y = Math.min(256, Math.round(h / f)), KM = 20;
     const small = g => {   // perkecil ke lebar 256 lalu haluskan agar derau tidak ikut dihitung
       let a = new Float32Array(X * Y), b = new Float32Array(X * Y);
@@ -598,6 +609,7 @@
     const add = (o, e) => { o.s += e * e; o.n++; o.h[Math.min(1023, Math.abs(e) * 4 | 0)]++; };
     const jump = Math.max(1, Math.floor(N / 50));
     for (let z = 0; z + 1 < N; z += jump) {
+      if (!ct.sl[z] || !ct.sl[z + 1]) continue;
       const A = small(ct.sl[z]), B = small(ct.sl[z + 1]);
       for (let y = KM + 2; y < Y - KM - 2; y += 2) for (let x = KM + 2; x < X - KM - 2; x += 2) {
         const i = y * X + x, v = A[i]; if (v < 15) continue;
@@ -612,7 +624,7 @@
     const g = val(Z); let k = 1; while (k < KM && val(D[k]) < g) k++;
     const a = k > 1 ? val(D[k - 1]) : 0, b = val(D[k]); if (!g || b <= a) return;
     const est = (k - 1 + Math.min(1, (g - a) / (b - a))) * f;
-    S.ratio = Math.min(8, Math.max(0.4, Math.pow(est * 512 / w, 1.22) * w / 512)); S.auto = S.ratio;
+    S.ratio = Math.min(15, Math.max(0.4, Math.pow(est * 512 / w, 1.22) * w / 512)); S.auto = S.ratio;
   }
 
   // muat potongan yang diperlukan saja (6 sekaligus), simpan sebagai abu-abu 8 bit
@@ -621,7 +633,7 @@
     if (!todo.length) { ct.busy = 0; return; }
     ct.busy = todo.length;
     const cv = document.createElement('canvas'), c = cv.getContext('2d', { willReadFrequently: true });
-    let k = 0, last = 0;
+    let k = 0, last = 0, fail = [];
     const alive = () => ct === me && me.tok === tok;
     const one = async i => {
       const r = await fetch(S.urls[i], { credentials: 'include' }); if (!r.ok) throw new Error(r.status);
@@ -640,14 +652,19 @@
     const work = async () => {
       while (alive() && k < todo.length) {
         const i = todo[k++];
-        try { await one(i); } catch (e) { try { await one(i); } catch (e2) { me.err++; } }
+        try { await one(i); } catch (e) { fail.push(i); }
         if (!alive()) return;
         me.busy--;
         if (Date.now() - last > 250) { last = Date.now(); setStatus(`Memuat potongan… ${todo.length - me.busy}/${todo.length}`); }
       }
     };
     await Promise.all([1, 2, 3, 4, 5, 6].map(work));
-    if (alive()) { me.busy = 0; ctPreview(); }
+    for (const wait of [600, 1500, 3000]) {   // yang gagal dicoba lagi satu per satu, dengan jeda
+      if (!fail.length || !alive()) break;
+      setStatus(`Mencoba lagi ${fail.length} potongan yang gagal…`); await new Promise(ok => setTimeout(ok, wait));
+      const again = fail; fail = []; for (const i of again) { if (!alive()) return; try { await one(i); } catch (e) { fail.push(i); } }
+    }
+    if (alive()) { me.err = fail.length; me.busy = 0; ctPreview(); }
   }
 
   // satu potongan -> kanvas kecil; tinggi fisiknya dihitung lewat rasio seri (ctAuto)
@@ -668,7 +685,7 @@
   }
 
   function ctGeom() {
-    const cw = 480, ch = 370, gap = 5, fs = 34, head = Math.round(fs * 7.6);
+    const cw = 480, ch = 370, gap = 5, fs = 34, head = Math.round(fs * 7.2);
     const rows = Math.ceil(ctPos().length / ct.cols);   // jumlah baris mengikuti jumlah gambar
     return { cw, ch, gap, fs, head, rows, W: ct.cols * (cw + gap) + gap, H: head + rows * (ch + gap) + gap };
   }
@@ -679,7 +696,7 @@
     const c = canvas.getContext('2d'); c.setTransform(scale, 0, 0, scale, 0, 0);
     c.fillStyle = '#000'; c.fillRect(0, 0, g.W, g.H);
     // identitas, gaya sama dengan Recon X-ray
-    drawHead(c, 0, 0, g.W, g.fs, p, S, `${S.name}${ctMpr() ? ' - ' + CT_PLANE[ct.plane] + ' (rekonstruksi)' : ''}`);
+    drawHead(c, 0, 0, g.W, g.fs, p, S, `${S.name}${ctMpr() ? ' - ' + CT_PLANE[ct.plane] + ' (rekonstruksi)' : ''}${!ct.busy && ct.w && ctMissing().length ? ` - ${ctMissing().length} potongan tidak termuat` : ''}`);
     // garis kisi
     c.fillStyle = '#9a9a9a'; c.fillRect(0, g.head, g.W, g.H - g.head);
     c.fillStyle = '#000';
@@ -721,14 +738,16 @@
   function ctRefresh() { ctPreview(); if (ctMissing().length) ctLoad(); else { ct.tok++; ct.busy = 0; } }
 
   function ctRender() {
-    const p = data.pasien || {}, v = ct.P[ct.plane], few = ctSer().urls.length < 20 || ctNonAx();
+    const p = data.pasien || {}, v = ct.P[ct.plane], mr = ctMR(), few = mr || ctSer().urls.length < 20 || ctNonAx();
     if (few && ctMpr()) { ct.plane = 'ori'; return ctRender(); }
     const opt = (list, cur) => list.map(([a, t]) => `<option value="${a}" ${String(a) === String(cur) ? 'selected' : ''}>${esc(t)}</option>`).join('');
     const rng = (id, t, min, max, step, val) => `<label class="rg"><span>${t}</span><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"><output></output></label>`;
     $('#body').innerHTML = `<style>.rg{display:grid;grid-template-columns:104px 1fr;gap:8px;align-items:center;margin:5px 0}.rg input,.rg select{width:100%}.rg:has(output){grid-template-columns:104px 1fr 46px}.rg output{text-align:right;font-size:12px;color:#444}.ck{display:flex;gap:7px;align-items:center;margin:7px 0}.seg{display:flex;border:1px solid #2e7d32;border-radius:7px;overflow:hidden;margin:8px 0}.seg button{flex:1;padding:6px;border:0;background:#fff;color:#2e7d32;font-weight:600;cursor:pointer;text-align:center}.seg button.on{background:#2e7d32;color:#fff}.seg button:disabled{color:#aaa;cursor:default}#rl{padding:6px 12px;border:1px solid #ccc;border-radius:6px;background:#fff;cursor:pointer}#pv{max-height:none!important;width:100%}</style>
       <div class="pt"><b>${esc(p.patient_name)}</b><div class="muted">${esc(p.patient_rm)} · ${esc(ctSer().desc)} · ${esc(ctSer().date)}</div></div>
       <label class="rg"><span>Seri</span><select id="se">${opt(ct.series.map((s, i) => [i, `${s.name} (${s.urls.length})`]), ct.si)}</select></label>
-      <div class="seg">${Object.keys(CT_PLANE).map(k => `<button data-k="${k}" class="${k === ct.plane ? 'on' : ''}" ${few && k !== 'ori' ? 'disabled' : ''}>${k === 'ori' && ctNonAx() ? 'Asli' : CT_PLANE[k]}</button>`).join('')}</div>
+      <div class="seg">${Object.keys(CT_PLANE).map(k => mr
+        ? `<button data-k="${k}" class="${ctPlaneOf(ctSer()) === k ? 'on' : ''}" ${ctNative(k) < 0 ? 'disabled title="Tidak ada seri ini di MRI-nya"' : ''}>${CT_PLANE[k]}</button>`
+        : `<button data-k="${k}" class="${k === ct.plane ? 'on' : ''}" ${few && k !== 'ori' ? 'disabled' : ''}>${k === 'ori' && ctNonAx() ? 'Asli' : CT_PLANE[k]}</button>`).join('')}</div>
       <label class="rg"><span>Kolom</span><select id="gr">${opt([3, 4, 5, 6].map(k => [k, k + ' kolom']), ct.cols)}</select></label>
       ${rng('ra', 'Start', 1, 512, 1, 1)}${rng('rb', 'End', 1, 512, 1, 512)}${rng('rd', 'Kepadatan slice', 1, 40, 1, 20)}
       <div class="muted" id="inf" style="text-align:right"></div>
@@ -739,9 +758,9 @@
       <canvas id="pv"></canvas>
       <div class="hint">Geser pratinjau untuk mengatur posisi semua kotak.${ctMpr() ? ' Proporsi dihitung otomatis; bila tampak gepeng atau memanjang, klik − / +. Hasil rekonstruksi bukan untuk pengukuran.' : ''} Cocokkan sisi R/L dengan PACS.</div>`;
     const on = (id, ev, f) => { const e = $(id); if (e) e[ev] = f; };
-    on('#se', 'onchange', e => { ct.si = +e.target.value; ct.sl = {}; ct.w = ct.h = 0; ct.tok++; Object.values(ct.P).forEach(q => { q.a = q.b = q.s = null; }); ctRender(); });
+    on('#se', 'onchange', e => ctUse(+e.target.value));
     on('#gr', 'onchange', e => { ct.cols = +e.target.value; ctRefresh(); });
-    root.querySelectorAll('.seg button').forEach(b => b.onclick = () => { ct.plane = b.dataset.k; ctRender(); });
+    root.querySelectorAll('.seg button').forEach(b => b.onclick = () => { if (mr) { const i = ctNative(b.dataset.k); if (i >= 0 && ctPlaneOf(ctSer()) !== b.dataset.k) ctUse(i); return; } ct.plane = b.dataset.k; ctRender(); });
     const put = () => { const R = ctRange(); if (v.a == null) { v.a = R.a; v.b = R.b; v.s = R.s; } return R; };
     on('#ra', 'oninput', e => { put(); v.a = Math.min(+e.target.value - 1, v.b); ctPreview(); });
     on('#rb', 'oninput', e => { put(); v.b = Math.max(+e.target.value - 1, v.a); ctPreview(); });
@@ -752,7 +771,7 @@
     on('#rl', 'onclick', ctRefresh);
     const zoom = f => { const z = f ? Math.min(6, Math.max(0.5, v.z * f)) : 1.2; if (f) { v.x *= z / v.z; v.y *= z / v.z; } else v.x = v.y = 0; v.z = z; ctPreview(); };
     root.querySelectorAll('[data-z]').forEach(b => b.onclick = () => zoom(+b.dataset.z));
-    root.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { const S = ctSer(), r = +b.dataset.r; S.ratio = r ? Math.min(8, Math.max(0.4, (S.ratio || 2.2) * r)) : S.auto || 0; ctPreview(); });
+    root.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { const S = ctSer(), r = +b.dataset.r; S.ratio = r ? Math.min(15, Math.max(0.4, (S.ratio || 2.2) * r)) : S.auto || 0; ctPreview(); });
     const cv = $('#pv'); let st = null; cv.style.touchAction = 'pan-y';
     cv.onpointerdown = e => { st = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); };
     cv.onpointermove = e => { if (!st) return; const k = ctGeom().W / cv.getBoundingClientRect().width / ctGeom().cw; v.x += (e.clientX - st[0]) * k; v.y += (e.clientY - st[1]) * k; st = [e.clientX, e.clientY]; ctPreview(); };
@@ -762,10 +781,11 @@
 
   // null = belum siap; selain itu kanvas ukuran penuh + nama file
   function ctExport() {
-    if (ct.busy || ctMissing().length) { setStatus(ct.busy ? 'Tunggu, potongan masih dimuat…' : 'Ada potongan yang belum termuat. Klik "Muat ulang".'); return null; }
+    // sedikit potongan yang tetap gagal (<= 5%) tidak menahan unduhan; jumlahnya ditulis di kepala gambar
+    if (ct.busy || ctMissing().length > ctNeed().length * 0.05) { setStatus(ct.busy ? 'Tunggu, potongan masih dimuat…' : 'Ada potongan yang belum termuat. Klik "Muat ulang".'); return null; }
     const cv = document.createElement('canvas'); ctDraw(cv, 1);
     const p = data.pasien || {}, S = ctSer(), cl = t => String(t || '').trim().replace(/[^A-Za-z0-9]+/g, '_');
-    return { cv, fn: `${S.mod || 'CT'}_${p.patient_rm || ''}_${cl(p.patient_name)}_${cl(S.name)}_${ct.plane === 'ori' ? (ctNonAx() ? 'Asli' : 'Aksial') : CT_PLANE[ct.plane]}_${S.date}.png` };
+    return { cv, fn: `${S.mod || 'CT'}_${p.patient_rm || ''}_${cl(p.patient_name)}_${cl(S.name)}_${ct.plane === 'ori' ? (CT_PLANE[ctPlaneOf(S)] || (ctMR() ? 'Asli' : 'Aksial')) : CT_PLANE[ct.plane]}_${S.date}.png` };
   }
 
   hook();
