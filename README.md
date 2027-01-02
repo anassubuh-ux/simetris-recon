@@ -51,6 +51,6 @@ Pilih salah satu. Langkah lengkapnya ada di file pemasang.
 ## Batasan
 
 - Cocokkan identitas, sisi R/L, dan hasil dengan SIMETRIS/PACS sebelum dipakai.
-- Lab Sensus hanya untuk pasien yang sedang dirawat tim. Baca catatan tiap pasien sebelum menempel; merah berarti nilai kritis menurut lab.
+- Lab Sensus hanya untuk pasien yang sedang dirawat tim. Baca catatan tiap pasien sebelum menempel; merah berarti nilai di bawah atau di atas rujukan SIMETRIS.
 - Koronal dan sagital CT disusun ulang dari JPEG aksial dengan proporsi perkiraan. Bukan untuk pengukuran.
 - Bisa berhenti berfungsi bila tampilan SIMETRIS berubah.

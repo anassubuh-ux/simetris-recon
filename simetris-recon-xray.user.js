@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         SIMETRIS Recon X-ray (PNG) + Recon Lab + SS Kesan
 // @namespace    recon-xray-sardjito
-// @version      4.14.3
+// @version      4.14.4
 // @author       NAS
 // @icon         data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAABgFBMVEXl3x3c2VugnzClsZkQrVLR1ZKyyCPo7yIArDkAnVlqpClfq1B/6RViyjiDkl7/qgDV5BPi6Aw8YTQAT58stEY//38/wkJxaV+qqgCqqlWZzDOL0EXKv47I3MEAAAD+9AAFpU///gBvxS7u6geu2RpMuznS5Q8AnVaGzSeX0iMtskP89QT88wHM2xP78QM8tj4GqFb78wcA/wAkrkVcwDT78wT89AJ3llGLqGwEplEEp1Fqh0qi1SD47QoJpFECqFEDs1UCpFCvujHl3AgAf39TdTZ8mmOVpC7HxBXS1ivP1Uv47QaGmlClum27xVQCplBRd0lshimIiHGasnG2uRKjtVD/vwDl3Czu6hH77wPz7QXn5Czo6E/09fheg0xkek1zenV10DGcmJaRqE6asU2rw5CvxKXDuSvNxy/57gXp6fAAaJYA/386XDA/vz9NbU1vdjJ2hmN6kz2Hh4OCmDKZtomjqRKmp5K1xnW+4RbBvq/MzCrFzkjLw7va2gDH03N+2XxTAAAAgHRSTlMI////Ef///wSW6P8E7f8DYZL/ENQE//8DAwUL//8A/v4C/v39/v7+/v7+TdL/kv8PMQH+/myu//9Os//8LyvM/nD//wL///////9N////kP///////wT/FLLK/////////v////////9m/w8C/wT///////////////8K//8H/5UywjkAAAZASURBVHhepVfln+Q2DJ3d4zJzLUVmTzKww3CLtwzH3GO+MnP7r/dnZyBDW9KnmSR+1pNk6TnHZluJtXBppXTys0O+YblDXp45udBexqOMlRZmf3UIwAJjpbPLuNJaZP73DJsNsMAW24iIy8t4tjQbYSbAmYVFxJUWYqu91G6XFmb5MBOgxFrLWCohMvZ2qVT6TxRWlnAJsTV7sbdDghgxdrTlo7DU+uLfexBFqdOGPn2zvXw0+rX3f8JmeOA/z+VO52OA66+91f6QsfBoik0FiCKWr8cwtDgunJ6BMAkQRVH0fsEvVsJQVRIJ5f8Vwpt/RCFiBQBBiKi1D6JGlJZDgf3xTyhE5RzLg62EtcKhNSSwghoJ8uzX8t95EEURj2vCaSTTlcitltIoUlVZ0fhyLY4nSIzGwL+O4R5qMiSomLqPWDVdawjRnYjZIME9GwGIGMuVldPOUiKdRieJDEnnCZBKELFbzo0lNAvgkwcK0Rjlt7MKBAchQHEhPSdrES3U8yMJzQCE4CtEqchpJxQn5QyXZJwyXEmNgozUNiR0GMshwBWWB+AVbSyhtkpI4cgKEMISOQtKoZaGnBYAWR+GAFF0A0DqqndU/CxICN4vRdW10gru0PmXHOoZFwYAUVQGsFomFlFxKcWgkD0OF7LIuURjCCVAeZjNIQC7DhylNIjKSCsg4ZBsPrzJ+XeNE9scuJGGOy0kagGvD9f1AXJsF4C0sZ4/SQWrzf358+u3Lz76c3vjxUaTA7fS70CmUgHYHZAYeOAjiEWSKLkzCi51Gs1m5/b6+qOdvXMbFzd2ADhXQmhjZRrHsUKqA4DRhktUwhiArfPrG81mo9NsNBvnO83m9xyAS6kcGkIXDmdqfQ/qwMGhMUhKWuCQvNE5+O6Vg7nfHvzU6Kyfa2z7mHZfVIkmIVEB1McA8gBKkyWtrA3HP1l9ePn4wd7GzdWHB3s7aUo4kXLOSjRDDn0PyhysdqbiOBn/7dp659yDxv5qcnBze/Pp6uVPAoItAnkOEnj/YPcBTnOo+sNHoiIAOBz//M7n32yvPoHVRztr35z7cj8AKLLCH08EGAcoA/jTi+K4TBlsnm9wgPm1i58Av7z9wP/xYSQVABScHotBDXh4kwiTVvAaXwOYf/erZqhEuJo+NRZc2Adqk1lIoY0cHAEOT+7P72WaM4BBJVOAG2MAcc8DJZLMCv786Z2bWQShoAfAZwAMtg929fnVzccnRp+loZoAKPQ9SCn37OqtOb53bIREPwbjFK4N3mRt7tYcJF/+ln3UC9VEFthuSi5UUd/4sefHLiWb/hwMLE3jIAmDQopY3voWLjPLYevuhbtP4IUjWVDr178zbIv9SrzCairMgOxuaxfuX5jf+moEwPup7w2b2qAflAGCczZL4aNbR7YufZ2NYspAwLOJwVKrx1XvQiUL8OOtX+CHI72z6EsZ/MhF5HGh39mzcyE9JwZUP5L8lbtf/3B7v8/Kz5gwre8N+lFGI0XRtbRGUBGGlsxh6/6RHzuP05MMkMgqD5lCyE/tyjlIXSgqkmkknv7y++8bH/cAhDRBM6Am2GVXJmIQsVycloLvatJPla0L3357p/P44o7nYMmodAPk2dGUmUy+L4YPdJUTFS3wS53Nyz/N/Tm3v6Y4VblNBYsAyAimLEAeAgmqapkISSptjmF3SUaRdhQIwPVpo82P/YJv7a5rKxotByNdUQBZkk6S+NkhGkval2pmso2kMSCQ9loEtbN+LneBgkzzAgGxaNHxEQJjUvdVVvMInqhEjVUrhJ9GgpzGkGJd5BCPKsZRjZRjz9I4oLKeb8DyOokoCeGBsf0nxLaf0eDViDQiMSSlc8UikfJSCX3Dz4zV0dHWs6ASAEQlQJDoKqFI2a4nQL4c4nHFOyF1/3hWK8QAItSUl2my6mWm890+rtdr40Jxqti+VguipFoMM2DZSeMrojApU6deOIKivhbUNhReUOrGa0G3x7teY06q7ely/wpjUb6Wj06det1LiXKtkM+NS9TpQRwG0//6FBcXX1586Yvw9NUpUv2wO1MURR+8tIJL2GKl96beFKamcdTC3XPpLDszffMRiTPdjrIVbP8PgIXPFtvLK4c6cNi9kbGFM6XW0mE3b8bYXyq+PfHnVZydAAAAAElFTkSuQmCC
 // @description  Tombol "Buat Recon" di HLR SIMETRIS > Hasil Radiologi: gabungkan gambar resolusi penuh + identitas pasien jadi satu PNG recon format standar
@@ -1586,13 +1586,15 @@ const PPTX = (() => {
   }
   // teks disusun sebagai potongan [teks, warna] supaya warna ikut ke layar dan ke file
   function tulisHasil(h) {
-    const o = [], w = (x) => (x.kritis ? 'kritis' : '');
+    const o = [];
+    // merah: di bawah/atas rujukan, kritis, dinyatakan tidak normal oleh HLR, atau serologi reaktif
+    const w = (x, l) => (x.arah || x.kritis || x.taktahu || (/^(HBsAg|Anti HCV)$/.test(l) && /^(reaktif|reactive|positif|pos)/i.test(x.v)) ? 'merah' : '');
     PETA.forEach(([l]) => {
       if (!(l in h)) return;
       const v = h[l].v;
       if (l === 'ABO') { const q = h.RH ? h.RH.v : '', rh = /pos|\+/i.test(q) ? '+' : /neg|-/i.test(q) ? '-' : ''; o.push(['GolDar ' + v + (/[+-]$/.test(v) ? '' : rh), '']); }
       else if (l === 'RH') { if (!h.ABO) o.push(['Rhesus ' + v, '']); }
-      else o.push([l + ' ' + v, w(h[l])]);
+      else o.push([l + ' ' + v, w(h[l], l)]);
     });
     return o.flatMap((x, i) => (i ? [[' ', ''], x] : [x]));
   }
@@ -1699,12 +1701,12 @@ const PPTX = (() => {
     th{background:#eef6f0;text-align:left;padding:7px 8px;border:1px solid #d5d5d5;font-weight:600;white-space:nowrap}
     td{padding:7px 8px;border:1px solid #ddd;vertical-align:top} tr.tahan td{background:#fff3f1}
     td.rm{white-space:nowrap} td.nm{min-width:130px;font-weight:600} td.lb{min-width:300px;word-break:break-word} td.ct{min-width:190px}
-    .kritis{color:#c00000;font-weight:700} td.kd{min-width:130px}
+    .merah{color:#c00000;font-weight:700} td.kd{min-width:130px}
     .c{font-size:13px;margin-top:3px} .salah{color:#b52b21;font-weight:600} .cek{color:#222;font-weight:600} .info{color:#222}
     footer{position:sticky;bottom:-12px;background:#fff;border-top:1px solid #ddd;padding:10px 0 12px;margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
     small{color:#555;font-size:13px}
     #p:not(.luas) table{table-layout:fixed;font-size:12.5px} #p:not(.luas) th,#p:not(.luas) td{padding:6px;min-width:0;overflow-wrap:break-word}
-    #p:not(.luas) th:nth-child(1){width:30px} #p:not(.luas) th:nth-child(2){width:25%} #p:not(.luas) th:nth-child(4){width:27%} #p:not(.luas) td.kd{font-size:12px;padding:6px 4px}
+    #p:not(.luas) th:nth-child(1){width:30px} #p:not(.luas) th:nth-child(2){width:24%} #p:not(.luas) th:nth-child(4){width:31%} #p:not(.luas) td.kd{font-size:12px;padding:6px 4px}
     #p:not(.luas) td:first-child{text-align:center} .k{color:#555;font-size:12px} .nmr{font-weight:600}
     #p:not(.luas) footer .u,#p:not(.luas) footer .d{padding:8px 11px;font-size:13px}
   </style>
@@ -1713,7 +1715,7 @@ const PPTX = (() => {
       <div>Tempel <b>kolom No RM</b> (G) dari sheet. Supaya nama ikut dicocokkan, tempel <b>kolom C sampai V</b>.</div>
       <textarea id="in" placeholder="Tempel di sini" spellcheck="false"></textarea>
       <div class="b"><button class="u" id="go">Ambil lab</button><button class="d" id="stop" hidden>Hentikan</button><button class="d" id="bersih">Kosongkan</button><label><input type="checkbox" id="fil"> Hanya yang perlu dicek</label><button class="d" id="lbr" hidden>Tabel lengkap</button></div>
-      <div id="st" hidden></div><div id="ket" class="c" hidden>Data 1 bulan terakhir. <span class="kritis">Merah</span>: kritis menurut lab. Kondisi dihitung dari nilai terbaru, bukan diagnosis.</div><div id="ls"></div>
+      <div id="st" hidden></div><div id="ket" class="c" hidden>Data 1 bulan terakhir. <span class="merah">Merah</span>: di bawah atau di atas nilai rujukan. Kondisi dihitung dari nilai terbaru, bukan diagnosis.</div><div id="ls"></div>
     </main>
     <footer><button class="u" id="salin" disabled>Salin kolom Laboratorium</button><button class="d" id="xls" disabled>Unduh untuk Google Sheet</button><button class="d" id="tbl" disabled>Salin tabel</button><small id="kaki" style="flex-basis:100%"></small></footer>
   </div>`;
@@ -1810,7 +1812,7 @@ const PPTX = (() => {
   const JUDUL = ['No', 'Nama', 'Sex', 'DOB', 'Usia', 'No RM', 'Laboratorium', 'Kondisi', 'Catatan'];
   const barisEkspor = () => pasien().map((b, i) => [i + 1, formatNama(b.nama || b.hlr), b.sex, tglLahir(b.lahir), usia(b.lahir), b.rm || b.asli, b.pakai ? b.teks : 'CEK HLR', b.pakai ? b.kondisi : '',
     b.catat.filter((c) => b.pakai ? c[0] !== 'info' : true).map((c) => c[1]).join('; ')]);
-  const WARNA = { kritis: 'C00000' };
+  const WARNA = { merah: 'C00000' };
   // format sel sheet sensus: Calibri 14, tengah mendatar & tegak, dibungkus, bergaris
   const SEL = 'text-align:center;vertical-align:middle;font-family:Calibri;font-size:14pt;white-space:normal;wrap-strategy:4;overflow-wrap:break-word;border:1px solid #000000';
 
