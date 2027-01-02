@@ -33,7 +33,7 @@
       host.style.zoom = z;
       const W = innerWidth / z, wide = W >= 900;
       const w = wide ? Math.round(Math.min(480, Math.max(380, W * 0.32))) : Math.min(480, W);
-      panel.style.width = w + 'px';
+      panel.style.width = (host.dataset.wide ? Math.min(1240, W) : w) + 'px';   // hanya bila tombol "Tabel lengkap" ditekan
       const css = isOpen() && wide ? `
         body{margin-right:${w}px!important}
         .navbar-fixed-top,.navbar-fixed-bottom{right:${w}px!important}
@@ -1363,7 +1363,516 @@ const PPTX = (() => {
   return { PPTX, norm, digits, pad, parseTgl, dayKey, dayLabel, mergeResults, usefulItems, labEditor, editorRows, downloadBytes };
   }
 
+  // =====================================================================
+  //      LAB SENSUS (dari script "Lab Sensus HLR" v1.4.0): banyak pasien sekaligus
+  // =====================================================================
+  function labSensusModule(lebar) {
+
+  /* ---------- Pengaturan yang boleh diubah ---------- */
+  const PARALEL = 3;                 // pasien yang diambil bersamaan
+  const PARALEL_ORDER = 3;           // order yang dibuka bersamaan per pasien
+  const MAKS_ORDER = 200;            // batas order yang dibuka per pasien
+  const SINGKAT_NAMA = false;        // true: kata ketiga dst. jadi inisial, mis. Anas Subuh M
+  // Kondisi dari nilai TERBARU: [label, kondisi bila rendah, kondisi bila tinggi], dibanding nilai rujukan HLR
+  const KONDISI = [
+    ['HB', 'Anemia', ''], ['AL', 'Leukopenia', 'Leukositosis'], ['AT', 'Trombositopenia', 'Trombositosis'],
+    ['ALB', 'Hipoalbuminemia', ''], ['NA', 'Hiponatremia', 'Hipernatremia'], ['K', 'Hipokalemia', 'Hiperkalemia'],
+    ['CL', 'Hipokloremia', 'Hiperkloremia'], ['CA', 'Hipokalsemia', 'Hiperkalsemia'], ['MG', 'Hipomagnesemia', 'Hipermagnesemia'],
+    ['FOSFAT', 'Hipofosfatemia', 'Hiperfosfatemia'], ['GDS', 'Hipoglikemia', 'Hiperglikemia'], ['GLU', 'Hipoglikemia', 'Hiperglikemia'],
+    ['CR', '', 'Kreatinin meningkat'], ['BUN', '', 'BUN meningkat'], ['GOT', '', 'Enzim hati meningkat'], ['GPT', '', 'Enzim hati meningkat'],
+    ['BILTOT', '', 'Hiperbilirubinemia'], ['AU', '', 'Hiperurisemia'], ['PPT', '', 'PPT memanjang'], ['APTT', '', 'APTT memanjang'],
+    ['CRP', '', 'CRP meningkat'], ['PCT', '', 'Prokalsitonin meningkat']
+  ];
+  const RUJUKAN_TETAP = { GDS: [70, 199], GLU: [70, 199] };   // gula: < 70 dan >= 200
+  // [label di sensus, pola nama pemeriksaan di HLR]; urutan = urutan tulisan
+  const PETA = [
+    ['AE', /^(eritrosit|rbc)$/], ['HB', /^(hemoglobin|hb)$/], ['HCT', /^(hematokrit|hct)$/],
+    ['AL', /^(leukosit|wbc)$/], ['AT', /^(trombosit|plt)$/], ['KED', /^(ked|led|(laju|kecepatan) endap darah.*)$/],
+    ['ABO', /^golongan darah( abo)?$/], ['RH', /^(golongan darah )?rh(esus)?$/],
+    ['PPT', /^(ppt|pt)$/], ['INR', /^inr$/], ['APTT', /^aptt$/],
+    ['D-DIMER', /^d-? ?dimer.*$/], ['FIBRINOGEN', /^fibrinogen$/],
+    ['ALB', /^albumin$/], ['PROTEIN TOTAL', /^(protein total|total protein)$/], ['GLOBULIN', /^globulin$/],
+    ['BILTOT', /^bilirubin total$/], ['BILDIREK', /^bilirubin dire[kc]t?$/], ['BILINDIREK', /^bilirubin indire[kc]t?$/],
+    ['GOT', /^(sgot|ast|sgot ?\/ ?ast)$/], ['GPT', /^(sgpt|alt|sgpt ?\/ ?alt)$/],
+    ['ALP', /^(alp|alkali(ne|n)? (fosfatase|phosphatase)|fosfatase alkali)$/], ['GGT', /^(ggt|gamma ?gt)$/], ['LDH', /^ldh$/],
+    ['BUN', /^bun$/], ['CR', /^(kreatinin|creatinin(e)?)$/], ['AU', /^asam urat$/],
+    ['GDS', /^(glukosa sewaktu|gds|gula darah sewaktu)$/], ['GDP', /^(glukosa puasa|gdp)$/], ['GD2PP', /^glukosa 2 ?jam.*$/],
+    ['GLU', /^(glukosa|glucose|glukosa (poct|stik|darah)|poct glu.*|gula darah)$/], ['HBA1C', /^hb ?a1c.*$/],
+    ['NA', /^(natrium|na)$/], ['K', /^(kalium|k)$/], ['CL', /^(klorida|chlorida|cl)$/],
+    ['CA', /^(kalsium|calcium|ca)( total)?$/], ['MG', /^(magnesium|mg)$/], ['FOSFAT', /^(fosfat|phosphat|fosfor)( (in|an)organik)?$/],
+    ['CRP', /^(hs-?)?crp( kuantitatif)?$/], ['PCT', /^pro[kc]al[sc]itonin$/], ['LAKTAT', /^(asam )?laktat$/],
+    ['CHOL', /^kolesterol total$/], ['HDL', /^(kolesterol )?hdl.*$/], ['LDL', /^(kolesterol )?ldl.*$/], ['TG', /^trigliserida?$/],
+    ['VIT D', /^(vitamin|vit\.?) d.*$/], ['HBsAg', /^hbs ?ag.*$/], ['Anti HCV', /^anti[- ]?hcv.*$/]
+  ];
+  const BUKAN_DARAH = /\burin|feses|faeces|tinja|cairan|pleura|ascites|asites|liquor|lcs|sendi|sputum|sperma|kultur|biakan/i;
+
+  /* ---------- Alat bantu ---------- */
+  const rapi = (s) => String(s == null ? '' : s).replace(/<br\s*\/?>/gi, ' ').replace(/<\/?[a-z][^>]*>/gi, '')
+    .replace(/&nbsp;/gi, ' ').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&amp;/gi, '&')
+    .replace(/[\u2060\u200b\ufeff]/g, '').replace(/\s+/g, ' ').trim();
+  const dua = (n) => String(n).padStart(2, '0');
+  const hariIni = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
+  const kunci = (d) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+  const sebulanLalu = () => { const d = hariIni(), h = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() - 1); d.setDate(Math.min(h, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return kunci(d); };
+  const tglPendek = (k) => (k % 100) + '/' + (Math.floor(k / 100) % 100);
+  function waktu(s) {
+    const t = String(s || '');
+    let m = t.match(/(\d{1,2})[-/](\d{1,2})[-/](\d{4})(?:\D+(\d{1,2}):(\d{2}))?/);
+    if (m) return { k: +m[3] * 10000 + +m[2] * 100 + +m[1], j: m[4] ? +m[4] * 60 + +m[5] : 0 };
+    m = t.match(/(\d{4})-(\d{1,2})-(\d{1,2})(?:\D+(\d{1,2}):(\d{2}))?/);
+    return m ? { k: +m[1] * 10000 + +m[2] * 100 + +m[3], j: m[4] ? +m[4] * 60 + +m[5] : 0 } : null;
+  }
+
+  async function post(url, data) {
+    const c = new AbortController();
+    const t = setTimeout(() => c.abort(), 30000);
+    try {
+      const r = await fetch(url, {
+        method: 'POST', credentials: 'same-origin', signal: c.signal,
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', 'X-Requested-With': 'XMLHttpRequest' },
+        body: new URLSearchParams(data).toString()
+      });
+      if (!r.ok) throw new Error('HLR menjawab ' + r.status);
+      const teks = await r.text();
+      try { return JSON.parse(teks); } catch (e) { const x = new Error('Sesi HLR habis, login ulang'); x.sesi = true; throw x; }
+    } catch (e) {
+      if (e.name === 'AbortError') throw new Error('HLR terlalu lama menjawab');
+      throw e;
+    } finally { clearTimeout(t); }
+  }
+
+  /* ---------- Baca tempelan dari Google Sheets ---------- */
+  function bacaTSV(t) {
+    const baris = []; let r = [], s = '', q = false, awal = true;
+    t = t.replace(/\r\n?/g, '\n');
+    for (let i = 0; i < t.length; i++) {
+      const c = t[i];
+      if (q) { if (c === '"') { if (t[i + 1] === '"') { s += '"'; i++; } else q = false; } else s += c; continue; }
+      if (c === '"' && awal) { q = true; awal = false; }
+      else if (c === '\t') { r.push(s); s = ''; awal = true; }
+      else if (c === '\n') { r.push(s); baris.push(r); r = []; s = ''; awal = true; }
+      else { s += c; awal = false; }
+    }
+    if (q) throw new Error('Tempelan terpotong (tanda kutip tidak tertutup). Salin ulang dari sheet.');
+    if (s !== '' || r.length) { r.push(s); baris.push(r); }
+    return baris;
+  }
+  const rmSah = (s) => { const d = rapi(s); return /^\d{6,8}$/.test(d) ? d.padStart(8, '0') : ''; };
+
+  // Susunan sensus dihitung dari kolom No RM (G): Nama -4, DOB -2, Lab +14, No RM cadangan (V) +15
+  function susunBaris(teks) {
+    const g = bacaTSV(teks), lebar = Math.max(0, ...g.map((r) => r.length));
+    let kol = -1, banyak = 0;
+    for (let c = 0; c < lebar; c++) {
+      const n = g.filter((r) => rmSah(r[c])).length;
+      if (n > banyak) { banyak = n; kol = c; }
+    }
+    // kolom V juga berisi No RM; yang dipakai selalu kolom yang punya tanggal lahir dua kolom di kirinya
+    for (let c = 2; c < lebar; c++) {
+      const n = g.filter((r) => rmSah(r[c]) && waktu(r[c - 2])).length;
+      if (n && n >= g.filter((r) => rmSah(r[c])).length / 2) { kol = c; break; }
+    }
+    if (kol < 0) throw new Error('Tidak ada No RM yang terbaca di tempelan.');
+    const adaNama = kol >= 4, adaLab = lebar > kol + 14;
+    return {
+      adaNama, adaLab,
+      baris: g.map((r) => {
+        const o = { asli: rapi(r[kol]), rm: rmSah(r[kol]), nama: adaNama ? rapi(r[kol - 4]) : '', sex: kol >= 3 ? rapi(r[kol - 3]) : '', lahir: kol >= 2 ? waktu(r[kol - 2]) : null,
+          lama: adaLab ? String(r[kol + 14] || '').trim() : '', catat: [] };
+        if (/^no\.? ?rm$/i.test(o.asli)) { o.judul = true; o.lama = adaLab ? String(r[kol + 14] || '') : 'Laboratorium'; return o; }
+        o.kosong = !o.asli && !o.nama;
+        if (!o.kosong && !o.rm) {
+          const v = rmSah(r[kol + 15]);
+          if (v) { o.rm = v; o.catat.push(['salah', `No RM di sheet "${o.asli}", dipakai ${v} dari kolom V`]); }
+        }
+        return o;
+      })
+    };
+  }
+
+  // ANAS SUBUH M, Tn. -> Anas Subuh M
+  function formatNama(t) {
+    const k = rapi(t).replace(/[\s,]+\(?(tn|ny|nn|an|sdr|sdri|by)\.?\)?$/i, '').split(' ').map((w) => {
+      if (/^drg?\.?$/i.test(w)) return w.toLowerCase();
+      if (/\.[a-z]/i.test(w) || (w !== w.toUpperCase() && w !== w.toLowerCase())) return w;
+      return w.toLowerCase().replace(/(^|[-(.])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+    });
+    return (SINGKAT_NAMA ? k.map((w, i) => (i > 1 ? w[0].toUpperCase() : w)) : k).join(' ');
+  }
+
+  /* ---------- Cocokkan identitas ---------- */
+  const kata = (s) => rapi(s).toLowerCase().replace(/\b(dr|drg|drs|dra|ir|h|hj|sp|tn|ny|nn|an|by|sdr|prof)\b\.?/g, ' ').replace(/[^a-z ]/g, ' ').split(/\s+/).filter((x) => x.length > 1);
+  function jarak(a, b) {
+    let p = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      const q = [i];
+      for (let j = 1; j <= b.length; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      p = q;
+    }
+    return p[b.length];
+  }
+  function namaMirip(a, b) {
+    const x = kata(a), y = kata(b);
+    if (!x.length || !y.length) return true;
+    const [pendek, panjang] = x.length <= y.length ? [x, y] : [y, x];
+    const kena = pendek.filter((w) => panjang.some((z) => jarak(w, z) <= (Math.min(w.length, z.length) > 4 ? 2 : 1))).length;
+    return kena / pendek.length >= 0.5;
+  }
+
+  /* ---------- Olah hasil ---------- */
+  const namaUji = (s) => rapi(s).toLowerCase().replace(/\s*[[(].*?[\])]\s*$/, '').replace(/\s*[*:]+$/, '').trim();
+  function nilai(s) {
+    let v = rapi(s).replace(/^[*\s]+|[*\s]+$/g, '').replace(/\s+[HL]{1,2}$/, '');
+    if (/^non[- ]?rea[kc]ti[fv]e?$/i.test(v)) v = 'NR';
+    return v;
+  }
+  const angka = (t) => { const m = String(t).replace(',', '.').match(/^[<>]?\s*(-?\d+(\.\d+)?)/); return m ? +m[1] : null; };
+  function rujukan(t) {
+    t = rapi(t).replace(/,/g, '.').replace(/[\u2013\u2014]/g, '-');
+    let m = t.match(/^\[?\s*(\d+(?:\.\d+)?)\s*[-;]\s*(\d+(?:\.\d+)?)\s*\]?$/); if (m) return [+m[1], +m[2]];
+    m = t.match(/^(?:<|<=|\u2264)\s*(\d+(?:\.\d+)?)$/); if (m) return [null, +m[1]];
+    m = t.match(/^(?:>|>=|\u2265)\s*(\d+(?:\.\d+)?)$/); return m ? [+m[1], null] : null;
+  }
+  function buat(p, v, x, ruj) {
+    const n = angka(v), a = RUJUKAN_TETAP[p] || (String(x.STATUS_NORMAL) === '1' ? null : rujukan(ruj));
+    const arah = (q) => !q || n == null ? '' : q[0] != null && n < q[0] ? 'L' : q[1] != null && n > q[1] ? 'H' : '';
+    return { v, kritis: String(x.STATUS_KRITIS) === '1', arah: arah(a), taktahu: !RUJUKAN_TETAP[p] && String(x.STATUS_NORMAL) === '0' && !a };
+  }
+  function olah(j) {
+    const h = {}, lain = new Set(); let tunggu = 0, belum = 0, grup = '';
+    const catat = (x, hasil, produk) => {
+      const nama = x.NAMA_KOMPONEN, judul = rapi(x.NAMA_PRODUK) || rapi(nama);
+      const n = namaUji(nama); if (!n) return;
+      if (/kontrol|control/.test(n)) return;
+      const v = nilai(hasil);
+      const p = (PETA.find((x) => x[1].test(n)) || [])[0];
+      if (BUKAN_DARAH.test(produk) || BUKAN_DARAH.test(n)) { if (v) lain.add(judul); return; }
+      if (/gas darah/i.test(produk)) { if (v) lain.add('Analisa Gas Darah'); return; }
+      if (!v || /^(-|belum|menyusul|proses)/i.test(v) && !/^-\d/.test(v)) { if (p) tunggu++; return; }
+      if (!p) { if (!/^(mc[vh]c?|rdw|mpv|pdw|p-?lcr|pct|nrbc|netrofil|neutrofil|limfosit|monosit|eosinofil|basofil|immatur|ig)\b/.test(n)) lain.add(judul); return; }
+      if (p in h) return;
+      h[p] = buat(p, v, x, x.NILAI_RUJUKAN);
+      if (String(x.IS_VERIF_DOKTER) === '0') belum++;
+    };
+    (j.dataKlinik || []).forEach((x) => {
+      if (String(x.IS_GROUP) === '1') { grup = rapi(x.NAMA_KOMPONEN || x.NAMA_PRODUK); return; }
+      catat(x, x.HASIL, [x.NAMA_PRODUK, x.NAMA_GROUP, x.NAMA_KELOMPOK, x.NAMA_GROUP ? '' : grup].map(rapi).join(' '));
+    });
+    const poct = [];
+    (Array.isArray(j.dataPoct) ? j.dataPoct : []).forEach((x) => {
+      const nama = x.NAMA_KOMPONEN || x.NAMA_PEMERIKSAAN || x.NAMA_PRODUK || x.KOMPONEN || '';
+      const hasil = x.HASIL != null ? x.HASIL : x.NILAI;
+      const tk = Object.keys(x).find((q) => /TGL|TANGGAL|WAKTU|DATE/i.test(q) && waktu(x[q]));
+      const n = namaUji(nama), v = nilai(hasil);
+      if (!v) return;
+      const p = /glu|gula/.test(n) ? 'GLU' : (PETA.find((q) => q[1].test(n)) || [])[0];
+      if (p) { poct.push({ w: tk ? waktu(x[tk]) : null, h: { [p]: buat(p, v, x, x.NILAI_NORMAL) } }); } else if (nama) lain.add('POCT ' + rapi(nama));
+    });
+    return { h, lain: [...lain], tunggu, belum, poct };
+  }
+  // teks disusun sebagai potongan [teks, warna] supaya warna ikut ke layar dan ke file
+  function tulisHasil(h) {
+    const o = [], w = (x) => (x.kritis ? 'kritis' : '');
+    PETA.forEach(([l]) => {
+      if (!(l in h)) return;
+      const v = h[l].v;
+      if (l === 'ABO') { const q = h.RH ? h.RH.v : '', rh = /pos|\+/i.test(q) ? '+' : /neg|-/i.test(q) ? '-' : ''; o.push(['GolDar ' + v + (/[+-]$/.test(v) ? '' : rh), '']); }
+      else if (l === 'RH') { if (!h.ABO) o.push(['Rhesus ' + v, '']); }
+      else o.push([l + ' ' + v, w(h[l])]);
+    });
+    return o.flatMap((x, i) => (i ? [[' ', ''], x] : [x]));
+  }
+  const polos = (t) => t.map((x) => x[0]).join('');
+  const sesi = (m) => m < 660 ? 'PAGI' : m < 900 ? 'SIANG' : m < 1080 ? 'SORE' : 'MALAM';
+  const jam = (m) => 'JAM ' + Math.floor(m / 60) + (m % 60 ? '.' + dua(m % 60) : '');
+
+  // daftar {k, j, h} -> per tanggal: {k, teks}; order berdekatan (<= 3 jam) tanpa nilai bentrok digabung
+  function perTanggal(d) {
+    const hari = new Map();
+    d.filter((x) => Object.keys(x.h).length).sort((a, b) => b.k - a.k || b.j - a.j).forEach((x) => {
+      const g = hari.get(x.k) || []; hari.set(x.k, g);
+      const a = g[g.length - 1];
+      if (a && a.j0 - x.j <= 180 && !Object.keys(x.h).some((q) => q in a.h && a.h[q].v !== x.h[q].v)) { Object.assign(a.h, x.h); a.j0 = x.j; } 
+      else g.push({ j: x.j, j0: x.j, h: { ...x.h } });
+    });
+    return [...hari].map(([k, g]) => {
+      const s = g.map((x) => sesi(x.j));
+      return { k, h: g.map((x) => x.h), teks: g.flatMap((x, i) => {
+        const lab = g.length < 2 ? '' : s[i] + (s.filter((q) => q === s[i]).length > 1 ? ' ' + jam(x.j) : '') + ' ';
+        return [[(i ? ' // ' : '') + tglPendek(k) + ' ' + lab, ''], ...tulisHasil(x.h)];
+      }) };
+    });
+  }
+
+  const usia = (w) => { if (!w) return ''; const k = kunci(hariIni()); return Math.floor(k / 10000) - Math.floor(w.k / 10000) - (k % 10000 < w.k % 10000 ? 1 : 0); };
+  const tglLahir = (w) => (w ? `${dua(w.k % 100)}/${dua(Math.floor(w.k / 100) % 100)}/${Math.floor(w.k / 10000)}` : '');
+
+  async function prosesPasien(b, o) {
+    if (b.kosong || b.judul) return;
+    if (!b.rm) { b.status = 'tahan'; b.catat.push(['salah', `No RM tidak sah: "${b.asli || 'kosong'}"`]); return; }
+    const c = await post('/lab/lab/cari_data_kunjungan', { cekNoRM: 'on', noRM: b.rm, statusHasil: '', detailLab: '0' });
+    const k = (c.data || []).filter((r) => rmSah(r.NO_RM) === b.rm);
+    if (!k.length) { b.status = 'tahan'; b.catat.push(['salah', 'Tidak ditemukan di HLR']); return; }
+    b.hlr = rapi(k[0].NAMA_PASIEN);
+    const lahir = waktu(k[0].TGL_LAHIR);
+    const bedaNama = b.nama && !namaMirip(b.nama, b.hlr), bedaLahir = b.lahir && lahir && b.lahir.k !== lahir.k;
+    if (bedaNama) b.catat.push(['salah', `Nama di HLR: ${formatNama(b.hlr)}`]);
+    if (bedaLahir) b.catat.push([bedaNama ? 'salah' : 'cek', `Tanggal lahir di HLR: ${rapi(k[0].TGL_LAHIR).slice(0, 10)}`]);
+
+    if (!b.lahir) b.lahir = lahir;
+    const jk = /^(l|m|laki)/i.test(rapi(k[0].JENIS_KELAMIN)) ? 'M' : /^(p|f|w)/i.test(rapi(k[0].JENIS_KELAMIN)) ? 'F' : '';
+    const js = /^(m|l|boy)/i.test(b.sex) ? 'M' : /^(f|p|girl)/i.test(b.sex) ? 'F' : '';
+    if (jk && js && jk !== js) b.catat.push(['cek', `Sex di HLR: ${jk}`]);
+    if (!js && jk) { const u = usia(b.lahir); b.sex = u !== '' && u < 18 ? (jk === 'M' ? 'Boy' : 'Girl') : jk; }
+    const dari = sebulanLalu();
+    const order = k.map((r) => ({ r, w: waktu(r.TGL_ORDER) })).filter((x) => x.w && x.w.k >= dari)
+      .sort((x, y) => y.w.k - x.w.k || y.w.j - x.w.j);
+    let buka = order.filter((x) => String(x.r.IS_HASIL) !== '0');
+    const ant = order.length - buka.length;
+    if (buka.length > MAKS_ORDER) { b.catat.push(['salah', `Ada ${buka.length} order, hanya ${MAKS_ORDER} terbaru yang dibuka`]); buka = buka.slice(0, MAKS_ORDER); }
+    const d = [], lain = new Set(); let tunggu = 0, belum = 0, n = 0;
+    await Promise.all(Array.from({ length: Math.min(PARALEL_ORDER, buka.length) }, async () => {
+      while (n < buka.length) {
+        if (o.henti()) return;
+        const x = buka[n++], j = await post('/lab/lab/load_data_hasil_lab', { idKunj: x.r.ID_KUNJ });
+        const dk = Array.isArray(j.dataKunjungan) ? j.dataKunjungan[0] : j.dataKunjungan;
+        if (dk && dk.NO_RM && rmSah(dk.NO_RM) !== b.rm) throw new Error('Jawaban HLR untuk No RM lain, dibatalkan');
+        const h = olah(j); tunggu += h.tunggu; belum += h.belum; h.lain.forEach((q) => lain.add(q));
+        if (Object.keys(h.h).length) d.push({ ...x.w, h: h.h });
+        h.poct.forEach((q) => { const w = q.w || x.w; if (w.k >= dari) d.push({ ...w, h: q.h }); });
+      }
+    }));
+    if (o.henti()) return;
+    const baru = perTanggal(d);
+    b.teks = baru.flatMap((x, i) => (i ? [[' // ', ''], ...x.teks] : x.teks));
+    b.hasil = polos(b.teks);
+
+    const akhir = {};
+    baru.forEach((x) => x.h.forEach((h) => Object.keys(h).forEach((q) => { if (!(q in akhir)) akhir[q] = { ...h[q], k: x.k }; })));
+    // gula: hanya nilai dari pemeriksaan yang paling baru antara GDS dan GLU
+    if (akhir.GDS && akhir.GLU) { const g = baru.flatMap((x) => x.h).find((h) => h.GDS || h.GLU); delete akhir[g.GLU ? 'GDS' : 'GLU']; }
+    const kon = [];
+    KONDISI.forEach(([q, l, t]) => { const x = akhir[q], y = x && (x.arah === 'L' ? l : x.arah === 'H' ? t : ''); if (y && !kon.includes(y)) kon.push(y); });
+    [['HBsAg', 'HBsAg reaktif'], ['Anti HCV', 'Anti HCV reaktif']].forEach(([q, t]) => { if (akhir[q] && /^(reaktif|reactive|positif|pos)/i.test(akhir[q].v)) kon.push(t); });
+    b.kondisi = kon.join(', ');
+    const tt = KONDISI.filter(([q]) => akhir[q] && akhir[q].taktahu).map(([q]) => q);
+
+    const kritis = baru.flatMap((x) => x.h.flatMap((h) => Object.keys(h).filter((q) => h[q].kritis).map((q) => `${tglPendek(x.k)} ${q} ${h[q].v}`)));
+    if (kritis.length) b.catat.push(['salah', 'Kritis: ' + kritis.slice(0, 6).join(', ') + (kritis.length > 6 ? `, dan ${kritis.length - 6} lainnya` : '')]);
+    if (!baru.length) b.catat.push(['info', 'Tidak ada hasil lab 1 bulan terakhir']);
+    if (tt.length) b.catat.push(['cek', 'Tidak normal menurut HLR, kondisi dinilai sendiri: ' + tt.join(', ')]);
+    if (belum) b.catat.push(['cek', `${belum} hasil belum diverifikasi dokter lab`]);
+    if (ant) b.catat.push(['info', `${ant} order belum ada hasil`]);
+    if (tunggu) b.catat.push(['info', `${tunggu} hasil belum keluar`]);
+    if (lain.size) b.catat.push(['info', 'Tidak ikut ditulis: ' + [...lain].slice(0, 12).join(', ') + (lain.size > 12 ? ', dll.' : '')]);
+    b.status = bedaNama || !b.hasil ? 'tahan' : 'siap';
+  }
+
+  /* ---------- Tampilan ---------- */
+  const host = document.createElement('div');
+  const R = host.attachShadow({ mode: 'open' });
+  R.innerHTML = `<style>
+    :host{all:initial;display:block} *{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+    #p{color:#222;font-size:13px;line-height:1.45}
+    [hidden]{display:none!important}
+    textarea{width:100%;height:92px;border:1px solid #bbb;border-radius:6px;padding:8px;font-size:13px;resize:vertical;color:#222;background:#fff}
+    .b{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
+    input[type=number]{width:52px;padding:4px;font-size:14px;border:1px solid #bbb;border-radius:4px;color:#222;background:#fff}
+    button.u{background:#2e7d32;color:#fff;border:0;border-radius:6px;padding:9px 16px;font-size:14px;font-weight:600;cursor:pointer}
+    button.u:disabled{background:#aaa;cursor:default} button.d{background:#fff;color:#333;border:1px solid #aaa;border-radius:6px;padding:8px 14px;font-size:14px;cursor:pointer}
+    #st{padding:8px 10px;background:#eef6f0;border-radius:6px;margin:8px 0} #st.e{background:#fde8e6;color:#8f1d14}
+    #ls{overflow-x:auto} table{border-collapse:collapse;width:100%;font-size:13px}
+    th{background:#eef6f0;text-align:left;padding:7px 8px;border:1px solid #d5d5d5;font-weight:600;white-space:nowrap}
+    td{padding:7px 8px;border:1px solid #ddd;vertical-align:top} tr.tahan td{background:#fff3f1}
+    td.rm{white-space:nowrap} td.nm{min-width:130px;font-weight:600} td.lb{min-width:300px;word-break:break-word} td.ct{min-width:190px}
+    .kritis{color:#c00000;font-weight:700} td.kd{min-width:130px}
+    .c{font-size:13px;margin-top:3px} .salah{color:#b52b21;font-weight:600} .cek{color:#222;font-weight:600} .info{color:#222}
+    footer{position:sticky;bottom:-12px;background:#fff;border-top:1px solid #ddd;padding:10px 0 12px;margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    small{color:#555;font-size:13px}
+    #p:not(.luas) table{table-layout:fixed;font-size:12.5px} #p:not(.luas) th,#p:not(.luas) td{padding:6px;min-width:0;overflow-wrap:break-word}
+    #p:not(.luas) th:nth-child(1){width:30px} #p:not(.luas) th:nth-child(2){width:25%} #p:not(.luas) th:nth-child(4){width:27%} #p:not(.luas) td.kd{font-size:12px;padding:6px 4px}
+    #p:not(.luas) td:first-child{text-align:center} .k{color:#555;font-size:12px} .nmr{font-weight:600}
+    #p:not(.luas) footer .u,#p:not(.luas) footer .d{padding:8px 11px;font-size:13px}
+  </style>
+  <div id="p">
+    <main>
+      <div>Tempel <b>kolom No RM</b> (G) dari sheet. Supaya nama ikut dicocokkan, tempel <b>kolom C sampai V</b>.</div>
+      <textarea id="in" placeholder="Tempel di sini" spellcheck="false"></textarea>
+      <div class="b"><button class="u" id="go">Ambil lab</button><button class="d" id="stop" hidden>Hentikan</button><button class="d" id="bersih">Kosongkan</button><label><input type="checkbox" id="fil"> Hanya yang perlu dicek</label><button class="d" id="lbr" hidden>Tabel lengkap</button></div>
+      <div id="st" hidden></div><div id="ket" class="c" hidden>Data 1 bulan terakhir. <span class="kritis">Merah</span>: kritis menurut lab. Kondisi dihitung dari nilai terbaru, bukan diagnosis.</div><div id="ls"></div>
+    </main>
+    <footer><button class="u" id="salin" disabled>Salin kolom Laboratorium</button><button class="d" id="xls" disabled>Unduh untuk Google Sheet</button><button class="d" id="tbl" disabled>Salin tabel</button><small id="kaki" style="flex-basis:100%"></small></footer>
+  </div>`;
+  const $ = (i) => R.getElementById(i);
+  ['keydown', 'keyup', 'keypress', 'paste', 'copy', 'cut', 'mousedown'].forEach((e) => host.addEventListener(e, (x) => x.stopPropagation()));
+
+  let data = null, jalan = false, henti = false, luas = false;
+  const status = (t, e) => { $('st').hidden = !t; $('st').textContent = t || ''; $('st').className = e ? 'e' : ''; };
+  const el = (t, c, s) => { const x = document.createElement(t); if (c) x.className = c; if (s != null) x.textContent = s; return x; };
+
+  const warnai = (t) => t.map((x) => (x[1] ? el('span', x[1], x[0]) : document.createTextNode(x[0])));
+  const pasien = () => (data ? data.baris.filter((b) => !b.kosong && !b.judul) : []);
+  const tombol = () => { const m = jalan || !pasien().some((b) => b.pakai); ['salin', 'xls', 'tbl'].forEach((i) => { $(i).disabled = m; }); };
+  function gambar() {
+    const L = $('ls'), P = pasien(); L.textContent = '';
+    $('ket').hidden = !P.some((b) => b.status);
+    $('lbr').hidden = $('ket').hidden || innerWidth < 900; if ($('ket').hidden) atur(false);
+    if ($('ket').hidden) return;
+    const T = el('table'), H = el('tr');
+    (luas ? ['No', 'Pakai', 'Nama', 'Sex', 'DOB', 'Usia', 'No RM', 'Laboratorium', 'Kondisi', 'Catatan'] : ['', 'Pasien', 'Laboratorium', 'Kondisi']).forEach((h) => H.append(el('th', '', h)));
+    T.append(H);
+    P.forEach((b, i) => {
+      if (!b.status) return;
+      if ($('fil').checked && b.status !== 'tahan' && !b.catat.some((c) => c[0] !== 'info')) return;
+      const r = el('tr', b.status), p = el('td'), l = el('td', 'lb'), c = el('td', 'ct');
+      if (b.hasil) {
+        const q = el('input'); q.type = 'checkbox'; q.checked = b.pakai; q.setAttribute('aria-label', 'Pakai hasil ' + (b.nama || b.hlr));
+        q.onchange = () => { b.pakai = q.checked; tombol(); ringkas(); };
+        p.append(q); l.append(...warnai(b.teks));
+      } else l.textContent = '-';
+      b.catat.forEach((x) => c.append(el('div', 'c ' + x[0], x[1])));
+      if (!luas) {   // tabel ringkas selebar sidebar: identitas jadi satu kolom, catatan di bawah lab
+        const n = el('td'), u = usia(b.lahir);
+        n.append(el('div', 'nmr', formatNama(b.nama || b.hlr) || '-'), el('div', '', b.rm || b.asli), el('div', 'k', [b.sex, u === '' ? '' : u + ' th'].filter(Boolean).join(', ')), el('div', 'k', tglLahir(b.lahir)));
+        l.append(...c.childNodes); r.append(p, n, l, el('td', 'kd', b.hasil ? b.kondisi || '-' : '-')); T.append(r); return;
+      }
+      r.append(el('td', '', i + 1), p, el('td', 'nm', formatNama(b.nama || b.hlr) || '-'), el('td', '', b.sex || '-'), el('td', 'rm', tglLahir(b.lahir) || '-'), el('td', '', usia(b.lahir) === '' ? '-' : usia(b.lahir)),
+        el('td', 'rm', b.rm || b.asli), l, el('td', 'kd', b.hasil ? b.kondisi || '-' : '-'), c);
+      T.append(r);
+    });
+    L.append(T);
+  }
+  function ringkas() {
+    const a = data.baris.filter((b) => !b.kosong && !b.judul), p = a.filter((b) => b.pakai).length;
+    const s = a.length - p;
+    $('kaki').textContent = `${p} dari ${a.length} pasien diisi.` + (s ? (data.adaLab ? ` ${s} lainnya tetap memakai isi lama.` : ` ${s} lainnya akan tertulis "CEK HLR".`) : '') + ' Menempel ke sensus menimpa isi lab lama.';
+  }
+
+  async function ambil() {
+    if (jalan) return;
+    status('');
+    let d;
+    try { d = susunBaris($('in').value); } catch (e) { status(e.message, true); return; }
+    data = d; jalan = true; henti = false;
+    $('go').disabled = true; tombol(); $('stop').hidden = false; gambar();
+    const o = { henti: () => henti };
+    const a = d.baris.filter((b) => !b.kosong && !b.judul);
+    const hit = {}; a.forEach((b) => { if (b.rm) (hit[b.rm] = hit[b.rm] || []).push(b); });
+    Object.values(hit).forEach((x) => { if (x.length > 1) x.forEach((b) => b.catat.push(['cek', `No RM ini muncul ${x.length} kali di tempelan`])); });
+    let n = 0, i = 0, galat = null;
+    const kerja = async () => {
+      while (i < a.length && !henti) {
+        const b = a[i++], awal = b.catat.slice();
+        for (let coba = 0; coba < 2; coba++) {
+          try { await prosesPasien(b, o); break; } catch (e) {
+            b.catat = awal.slice(); b.hasil = ''; b.teks = []; b.kondisi = '';
+            if (e.sesi) { galat = e.message; henti = true; }
+            if (e.sesi || coba) { b.status = 'tahan'; b.catat.push(['salah', 'Gagal diambil: ' + e.message]); break; }
+          }
+        }
+        b.pakai = b.status === 'siap'; n++;
+        if (!galat) status(`Mengambil lab ${n} dari ${a.length} pasien`);
+        gambar();
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(PARALEL, a.length) }, kerja));
+    a.forEach((b) => { if (!b.status) { b.status = 'tahan'; b.pakai = false; b.hasil = ''; b.catat.push(['salah', 'Belum diambil']); } });
+    // hasil persis sama pada dua No RM berbeda
+    const sama = {};
+    a.forEach((b) => (b.hasil || '').split(' // ').forEach((s) => { const m = s.match(/AE \S+ HB \S+ HCT \S+ AL \S+ AT \S+/i); if (m) (sama[m[0].toUpperCase()] = sama[m[0].toUpperCase()] || new Set()).add(b); }));
+    Object.values(sama).forEach((x) => { const y = [...x]; if (new Set(y.map((b) => b.rm)).size > 1) y.forEach((b) => b.catat.push(['salah', 'Darah rutin persis sama dengan ' + y.filter((q) => q !== b).map((q) => formatNama(q.nama || q.hlr) || q.rm).join(', ')])); });
+    jalan = false; $('go').disabled = false; $('stop').hidden = true; tombol();
+    const th = a.filter((b) => b.status === 'tahan').length, ck = a.filter((b) => b.status === 'siap' && b.catat.some((c) => c[0] !== 'info')).length;
+    status(galat || `${henti ? 'Dihentikan' : 'Selesai'}. ${a.length - th} siap, ${th} ditahan, ${ck} siap tetapi perlu dicek.` + (d.adaNama ? '' : ' Nama diambil dari HLR, cocokkan sendiri dengan sensus.'), !!galat);
+    gambar(); ringkas();
+  }
+
+  const sel = (s) => { s = String(s); return /[\t\n"]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : /^[=+@]/.test(s) ? "'" + s : s; };
+  function kolom() {
+    return data.baris.map((b) => sel(b.kosong || b.judul ? b.lama : b.pakai ? b.hasil : data.adaLab ? b.lama : 'CEK HLR')).join('\n');
+  }
+  /* ---------- Ekspor ---------- */
+  const esc = (t) => String(t).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const JUDUL = ['No', 'Nama', 'Sex', 'DOB', 'Usia', 'No RM', 'Laboratorium', 'Kondisi', 'Catatan'];
+  const barisEkspor = () => pasien().map((b, i) => [i + 1, formatNama(b.nama || b.hlr), b.sex, tglLahir(b.lahir), usia(b.lahir), b.rm || b.asli, b.pakai ? b.teks : 'CEK HLR', b.pakai ? b.kondisi : '',
+    b.catat.filter((c) => b.pakai ? c[0] !== 'info' : true).map((c) => c[1]).join('; ')]);
+  const WARNA = { kritis: 'C00000' };
+  // format sel sheet sensus: Calibri 14, tengah mendatar & tegak, dibungkus, bergaris
+  const SEL = 'text-align:center;vertical-align:middle;font-family:Calibri;font-size:14pt;white-space:normal;wrap-strategy:4;overflow-wrap:break-word;border:1px solid #000000';
+
+  function zip(berkas) {
+    const E = new TextEncoder(), tab = Array.from({ length: 256 }, (_, n) => { for (let i = 0; i < 8; i++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+    const crc = (u) => { let c = 0xffffffff; for (const x of u) c = tab[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+    const isi = [], pusat = []; let pos = 0;
+    const angkaB = (d) => { const u = new Uint8Array(d.reduce((a, x) => a + x[1], 0)), v = new DataView(u.buffer); let p = 0; d.forEach(([n, l]) => { if (l === 2) v.setUint16(p, n, true); else v.setUint32(p, n, true); p += l; }); return u; };
+    Object.entries(berkas).forEach(([nama, t]) => {
+      const n = E.encode(nama), u = E.encode(t), umum = [[20, 2], [0x800, 2], [0, 2], [0, 2], [33, 2], [crc(u), 4], [u.length, 4], [u.length, 4], [n.length, 2], [0, 2]];
+      const h = angkaB([[0x04034b50, 4], ...umum]);
+      pusat.push(angkaB([[0x02014b50, 4], [20, 2], ...umum, [0, 2], [0, 2], [0, 2], [0, 4], [pos, 4]]), n);
+      isi.push(h, n, u); pos += h.length + n.length + u.length;
+    });
+    const pj = pusat.reduce((a, x) => a + x.length, 0), m = Object.keys(berkas).length;
+    return new Blob([...isi, ...pusat, angkaB([[0x06054b50, 4], [0, 2], [0, 2], [m, 2], [m, 2], [pj, 4], [pos, 4], [0, 2]])], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  }
+  function buatXlsx() {
+    const X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', M = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main', O = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', P = 'http://schemas.openxmlformats.org/package/2006/';
+    const ss = [], S = (t) => ss.push(Array.isArray(t)
+      ? t.map(([q, w]) => `<r><rPr>${w ? '<b/>' : ''}<sz val="14"/><color rgb="FF${WARNA[w] || '000000'}"/><rFont val="Calibri"/></rPr><t xml:space="preserve">${esc(q)}</t></r>`).join('')
+      : `<t xml:space="preserve">${esc(t)}</t>`) - 1;
+    const sel = (v, c, r, g) => { const a = 'ABCDEFGHI'[c] + r; return typeof v === 'number' ? `<c r="${a}" s="${g}"><v>${v}</v></c>` : `<c r="${a}" s="${g}" t="s"><v>${S(v)}</v></c>`; };
+    const rows = [JUDUL, ...barisEkspor()].map((b, i) => `<row r="${i + 1}">${b.map((v, c) => sel(v, c, i + 1, i ? 2 : 1)).join('')}</row>`).join('');
+    const n = pasien().length + 1;
+    return zip({
+      '[Content_Types].xml': X + `<Types xmlns="${P}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>` + [['workbook', 'sheet.main'], ['worksheets/sheet1', 'worksheet'], ['styles', 'styles'], ['sharedStrings', 'sharedStrings']].map(([f, t]) => `<Override PartName="/xl/${f}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.${t}+xml"/>`).join('') + '</Types>',
+      '_rels/.rels': X + `<Relationships xmlns="${P}relationships"><Relationship Id="rId1" Type="${O}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+      'xl/workbook.xml': X + `<workbook xmlns="${M}" xmlns:r="${O}"><sheets><sheet name="Lab Sensus" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+      'xl/_rels/workbook.xml.rels': X + `<Relationships xmlns="${P}relationships">` + [['worksheet', 'worksheets/sheet1'], ['styles', 'styles'], ['sharedStrings', 'sharedStrings']].map(([t, f], i) => `<Relationship Id="rId${i + 1}" Type="${O}/${t}" Target="${f}.xml"/>`).join('') + '</Relationships>',
+      'xl/styles.xml': X + `<styleSheet xmlns="${M}"><fonts count="2"><font><sz val="14"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDDEEE1"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border>${['left', 'right', 'top', 'bottom'].map((q) => `<${q} style="thin"><color rgb="FF000000"/></${q}>`).join('')}<diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="49" fontId="1" fillId="2" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="49" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
+      'xl/worksheets/sheet1.xml': X + `<worksheet xmlns="${M}"><dimension ref="A1:I${n}"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${[7, 45, 11, 18, 12, 18, 90, 45, 50].map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rows}</sheetData></worksheet>`,
+      'xl/sharedStrings.xml': X + `<sst xmlns="${M}" count="${ss.length}" uniqueCount="${ss.length}">${ss.map((q) => `<si>${q}</si>`).join('')}</sst>`
+    });
+  }
+  function unduh() {
+    const d = new Date(), a = el('a'), u = URL.createObjectURL(buatXlsx());
+    a.href = u; a.download = `Lab_Sensus_${d.getFullYear()}-${dua(d.getMonth() + 1)}-${dua(d.getDate())}.xlsx`;
+    R.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000);
+    status('File terunduh. Di Google Sheet: File, Import, Upload, pilih file ini.');
+  }
+  async function salinTabel() {
+    const B = barisEkspor(), t = [JUDUL, ...B].map((r) => r.map((v) => sel(Array.isArray(v) ? polos(v) : v)).join('\t')).join('\n');
+    const td = (v, c) => `<td style="${SEL}"${c === 3 || c === 5 ? ` data-sheets-value="${esc(JSON.stringify({ 1: 2, 2: String(v) }))}"` : ''}>` + (Array.isArray(v) ? v.map(([q, w]) => w ? `<span style="color:#${WARNA[w]};font-weight:bold">${esc(q)}</span>` : esc(q)).join('') : esc(v)) + '</td>';
+    const h = `<google-sheets-html-origin><table border="1"><tr>${JUDUL.map((q) => `<td style="${SEL};font-weight:bold">${q}</td>`).join('')}</tr>${B.map((r) => `<tr>${r.map(td).join('')}</tr>`).join('')}</table>`;
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([h], { type: 'text/html' }), 'text/plain': new Blob([t], { type: 'text/plain' }) })]);
+      status('Tabel tersalin. Tempel di Google Sheet baru.');
+    } catch (e) { status('Gagal menyalin tabel. Pakai tombol Unduh.', true); }
+  }
+  const berwarna = (t) => t.map(([q, w]) => w ? `<span style="color:#${WARNA[w]};font-weight:bold">${esc(q)}</span>` : esc(q)).join('');
+  async function salin() {
+    const t = kolom(); let ok = false;
+    try {
+      const h = '<google-sheets-html-origin><table>' + data.baris.map((b) => `<tr><td style="${SEL}">` + (!b.kosong && !b.judul && b.pakai ? berwarna(b.teks) : esc(b.kosong || b.judul || data.adaLab ? b.lama : 'CEK HLR').replace(/\n/g, '<br>')) + '</td></tr>').join('') + '</table>';
+      await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([h], { type: 'text/html' }), 'text/plain': new Blob([t], { type: 'text/plain' }) })]); ok = true;
+    } catch (e0) {
+    try { await navigator.clipboard.writeText(t); ok = true; } catch (e) {
+      const x = el('textarea'); x.value = t; x.style.cssText = 'position:fixed;left:-9999px'; R.append(x); x.select();
+      try { ok = document.execCommand('copy'); } catch (f) { /* ditangani di bawah */ } x.remove();
+    }
+    }
+    status(ok ? `Tersalin ${data.baris.length} baris. Tempel di kolom Laboratorium, mulai dari baris pertama yang tadi disalin.` : 'Gagal menyalin. Klik halaman ini sekali lalu coba lagi.', !ok);
+  }
+
+  $('go').onclick = ambil; $('stop').onclick = () => { henti = true; };
+  $('xls').onclick = unduh; $('tbl').onclick = salinTabel;
+  $('salin').onclick = salin; $('fil').onchange = gambar;
+  $('bersih').onclick = () => { if (jalan) return; $('in').value = ''; data = null; gambar(); status(''); tombol(); $('kaki').textContent = ''; };
+  // biasa: tabel ringkas selebar sidebar (halaman tidak tertutup). Diperlebar: tabel penuh, hanya bila diminta
+  function atur(v) { luas = v; $('p').classList.toggle('luas', v); $('lbr').textContent = v ? 'Kecilkan' : 'Tabel lengkap'; lebar(v); }
+  $('lbr').onclick = () => { atur(!luas); gambar(); };
+  return { node: host, luas: () => luas };
+  }
   function initLab() {
+    window.__labSensus = true;   // script Lab Sensus HLR yang berdiri sendiri tidak ikut muncul dua kali
     const SITE = 'RSS';
 
     // [kode, label format daftar, label format baris, pencocok nama komponen (huruf kecil)]
@@ -1418,7 +1927,9 @@ const PPTX = (() => {
     let orders = [];
     const results = {};
     const selected = new Set();
-    let mode = 'row';      // 'row' = baris spreadsheet, 'list' = daftar per tanggal, 'mini' = Hb & Albumin
+    const MODES = ['sensus', 'list', 'mini', 'slide'];   // Lab Sensus, daftar per tanggal, Hb & Albumin, Slide Lab
+    let mode = 'list', LS = null;
+    try { const m = localStorage.getItem('reconLabTab'); if (MODES.includes(m)) mode = m; } catch (e) { }
     let edited = false;
 
     const norm = s => String(s == null ? '' : s).toLowerCase().replace(/\s+/g, ' ').trim();
@@ -1427,8 +1938,6 @@ const PPTX = (() => {
     const dmy = t => { const m = String(t || '').match(/(\d{2})-(\d{2})-(\d{4})/); return m ? `${m[1]}/${m[2]}/${m[3]}` : ''; };
     const dm = t => { const m = String(t || '').match(/(\d{2})-(\d{2})-(\d{4})/); return m ? `${m[1]}/${m[2]}` : ''; };
     const ts = t => { const m = String(t || '').match(/(\d{2})-(\d{2})-(\d{4})\s*(\d{2})?:?(\d{2})?:?(\d{2})?/); return m ? new Date(+m[3], m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)).getTime() : 0; };
-    const hourOf = t => { const m = String(t || '').match(/\s(\d{2}):/); return m ? +m[1] : 12; };
-    const partOfDay = h => h < 4 ? 'DINI HARI' : h < 11 ? 'PAGI' : h < 15 ? 'SIANG' : h < 18 ? 'SORE' : 'MALAM';
 
     // status abnormal: 'H' tinggi, 'L' rendah, 'A' abnormal (tanpa arah), '' normal
     function flagOf(value, ref, statusNormal, code) {
@@ -1497,68 +2006,6 @@ const PPTX = (() => {
       return blocks.join('\n\n');
     }
 
-    // ---------- format baris (seperti spreadsheet) ----------
-    // menghasilkan potongan [{t, red}] untuk satu order
-    function rowSegments(o, V, label) {
-      const seg = [{ t: label }];
-      const add = (lab, x) => { seg.push({ t: ' ' }); seg.push({ t: `${lab} ${x.value}`, red: !!x.flag }); };
-      const order = ['AE', 'HB', 'HCT', 'AL', 'AT', 'GOLDAR', 'PPT', 'INR', 'APTT', 'ALB', 'GOT', 'GPT', 'BUN', 'CR', 'GDS', 'NA', 'K', 'CL', 'CA', 'MG', 'FOSFAT',
-        'CRP', 'PROCALC', 'DDIMER', 'BILT', 'BILD', 'BILI', 'PROT', 'GLOB'];
-      order.forEach(code => {
-        if (!V[code]) return;
-        if (code === 'GOLDAR') { seg.push({ t: ' ' }); seg.push({ t: `Goldar ${V.GOLDAR.value}` }); return; }
-        add(PARAMS.find(p => p[0] === code)[2], V[code]);
-      });
-      if (V.HBSAG) { seg.push({ t: ' ' }); const nr = /non/i.test(V.HBSAG.value); seg.push({ t: `HBsAg ${nr ? 'NR' : V.HBSAG.value}`, red: !nr }); }
-      if (AGD.some(([c]) => c !== 'FIO2' && V[c])) {
-        seg.push({ t: ' AGD' });
-        AGD.forEach(([code, lab]) => { if (V[code]) add(lab === 'Lactat' ? 'Laktat' : lab, V[code]); });
-      }
-      return seg;
-    }
-
-    // keterangan kondisi dari nilai terbaru tiap parameter
-    // keterangan = kondisi SAAT INI: memakai hasil terbaru tiap pemeriksaan.
-    // Bila pemeriksaan terbaru sudah normal (terkoreksi), kondisinya tidak ditulis.
-    function conditions(list) {
-      const latest = {};
-      list.forEach(({ o, V }) => Object.keys(V).forEach(k => { if (!latest[k]) latest[k] = Object.assign({ d: dm(o.TGL_ORDER) }, V[k]); })); // list urut terbaru dulu
-      const f = k => latest[k] ? latest[k].flag : '';
-      const lab = k => k === 'LAKTAT' ? 'Laktat' : PARAMS.find(p => p[0] === k) ? PARAMS.find(p => p[0] === k)[2] : (AGD.find(p => p[0] === k) || [k, k])[1];
-      const det = ks => { const x = ks.filter(k => latest[k] && latest[k].flag).map(k => `${lab(k)} ${latest[k].value}`); return x.length ? ` (${x.join(', ')}; ${latest[ks.find(k => latest[k] && latest[k].flag)].d})` : ''; };
-      const c = [];
-      const add = (cond, name) => { if (cond) c.push(name); };
-      add(f('HB') === 'L' || (f('HB') === 'A' && num(latest.HB.value) < 12), 'Anemia', ['HB']);
-      add(f('AL') === 'H', 'Leukositosis', ['AL']); add(f('AL') === 'L', 'Leukopenia', ['AL']);
-      add(f('AT') === 'H', 'Trombositosis', ['AT']); add(f('AT') === 'L', 'Trombositopenia', ['AT']);
-      add(f('PPT') === 'H' || f('INR') === 'H', 'PPT/INR memanjang', ['PPT', 'INR']);
-      add(f('APTT') === 'H', 'APTT memanjang', ['APTT']);
-      add(f('ALB') === 'L', 'Hipoalbuminemia', ['ALB']);
-      add(f('GOT') === 'H' || f('GPT') === 'H', 'Peningkatan transaminase', ['GOT', 'GPT']);
-      if (f('BUN') === 'H' && f('CR') === 'H') add(true, 'Azotemia', ['BUN', 'CR']);
-      else { add(f('CR') === 'H', 'Peningkatan kreatinin', ['CR']); add(f('BUN') === 'H', 'Peningkatan BUN', ['BUN']); }
-      add(f('GDS') === 'H', 'Hiperglikemia', ['GDS']); add(f('GDS') === 'L', 'Hipoglikemia', ['GDS']);
-      [['NA', 'natremia'], ['K', 'kalemia'], ['CL', 'kloremia'], ['CA', 'kalsemia'], ['MG', 'magnesemia'], ['FOSFAT', 'fosfatemia']].forEach(([k, s]) => {
-        add(f(k) === 'L', 'Hipo' + s, [k]); add(f(k) === 'H', 'Hiper' + s, [k]);
-      });
-      add(f('CRP') === 'H', 'CRP meningkat', ['CRP']);
-      add(f('PROCALC') === 'H', 'Prokalsitonin meningkat', ['PROCALC']);
-      add(f('DDIMER') === 'H', 'D-dimer meningkat', ['DDIMER']);
-      add(f('BILT') === 'H', 'Hiperbilirubinemia', ['BILT']);
-      // asam-basa: pH, pCO2, HCO3 dari AGD terbaru yang sama
-      const g = list.find(({ V }) => V.PH);
-      if (g) {
-        const V = g.V, ph = num(V.PH.value), co2 = V.PCO2 ? num(V.PCO2.value) : NaN, hco3 = V.HCO3 ? num(V.HCO3.value) : NaN;
-        const info = '';
-        if (ph < 7.35) { const t = []; if (co2 > 45) t.push('respiratorik'); if (hco3 < 22) t.push('metabolik'); c.push('Asidosis' + (t.length ? ' ' + t.join(' & ') : '') + info); }
-        if (ph > 7.45) { const t = []; if (co2 < 35) t.push('respiratorik'); if (hco3 > 26) t.push('metabolik'); c.push('Alkalosis' + (t.length ? ' ' + t.join(' & ') : '') + info); }
-      }
-      add(f('LAKTAT') === 'H', 'Hiperlaktatemia', ['LAKTAT']);
-      add(f('PF') === 'L', 'P/F ratio < 300', ['PF']);
-      add(!!f('HBSAG'), 'HBsAg reaktif', ['HBSAG']);
-      return c;
-    }
-
     // hanya order 1 bulan terakhir (dihitung dari order terbaru), maksimal 10 order
     const MAX_ORDERS = 10, MAX_DAYS = 31;
     function recentOrders() {
@@ -1598,23 +2045,6 @@ const PPTX = (() => {
         out.push([head, ...[...dates].sort((a, b) => b[1].t - a[1].t).map(([d, x]) => `Hasil lab ${d} :\n${x.lines.join('\n')}`)].join('\n'));
       });
       return out.join('\n\n');
-    }
-
-    function buildRow() {
-      const list = chosenOrders();
-      if (!list.length) return null;
-      const perDate = {};
-      list.forEach(({ o }) => { const d = dm(o.TGL_ORDER); perDate[d] = (perDate[d] || 0) + 1; });
-      const segs = [];
-      list.forEach(({ o, V }, i) => {
-        const d = dm(o.TGL_ORDER);
-        const label = perDate[d] > 1 ? `${d} ${partOfDay(hourOf(o.TGL_ORDER))}` : d;
-        if (i) segs.push({ t: ' // ' });
-        segs.push(...rowSegments(o, V, label));
-      });
-      const p = list[0].o;
-      const ketList = conditions(list);
-      return { segs, rm: String(p.NO_RM || '').trim(), name: String(p.NAMA_PASIEN || '').trim(), ket: ketList.join(', '), ketList };
     }
 
     // ---------- hook data ----------
@@ -1674,9 +2104,7 @@ const PPTX = (() => {
       table{border-collapse:collapse;width:100%}
       th,td{border:1px solid #ccc;padding:6px;vertical-align:top;font-size:12.5px}
       th{background:#f1f8e9;font-weight:700}
-      td.lab{font-family:Menlo,Consolas,monospace;font-size:12px;line-height:1.5}
       .red{color:#d50000;font-weight:700}
-      td.ket{color:#b71c1c;font-weight:600}
       footer{padding:10px 14px 12px;border-top:1px solid #eee}
       #acts{display:flex;gap:8px}
       #acts button{flex:1;text-align:center;padding:10px;border:0;border-radius:6px;font-weight:700;font-size:14px;cursor:pointer;color:#fff}
@@ -1706,25 +2134,16 @@ const PPTX = (() => {
     const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const setSt = t => { q('#st').textContent = t; };
 
-    dock(host, root, () => render());
+    const refit = dock(host, root, () => render());
+    const setWide = on => { if (!!host.dataset.wide === !!on) return; if (on) host.dataset.wide = '1'; else delete host.dataset.wide; refit(); };
     q('#rf').onclick = () => { edited = false; render(true); };
     q('#dl').onclick = downloadSlide;
-    q('#cp').onclick = () => (mode === 'row' ? copyRow() : copyList());
+    q('#cp').onclick = copyList;
 
     function copyList() {
       const t = q('#txt') ? q('#txt').value : '';
       if (!t) return setSt('Belum ada teks.');
       writeClip(t, null, 'Tersalin. Tempel (Cmd+V / Ctrl+V) di catatan / WhatsApp.');
-    }
-
-    // salin 1 baris: Lab | MR | Nama | Keterangan  (HTML untuk Sheets/Excel + teks biasa)
-    // salin kolom Lab saja (1 sel, nilai abnormal tetap merah)
-    function copyRow() {
-      const R = rowData(); if (!R) return setSt('Belum ada data.');
-      const labHtml = R.segs.map(s => s.red ? `<span style="color:#ff0000;font-weight:bold">${esc(s.t)}</span>` : esc(s.t)).join('');
-      const plainLab = R.segs.map(s => s.t).join('');
-      const html = `<meta charset="utf-8"><table><tr><td style="vertical-align:middle;text-align:center;white-space:normal">${labHtml}</td></tr></table>`;
-      writeClip(plainLab, html, 'Lab tersalin. Klik sel tujuan di spreadsheet lalu tempel (Cmd+V / Ctrl+V).');
     }
 
     function writeClip(plain, html, okMsg) {
@@ -1797,8 +2216,6 @@ const PPTX = (() => {
       SL.downloadBytes(bytes, fn); setSt('Slide terunduh: ' + fn);
     }
 
-    let rowCache = null;
-    function rowData() { return rowCache; }
 
     function renderSlide(h, force) {
       const body = q('#body'), top = body.scrollTop, rm = slideRm();
@@ -1815,39 +2232,38 @@ const PPTX = (() => {
       q('#dl').disabled = !slide.ed; q('#dl').style.opacity = slide.ed ? 1 : .5;
       setSt(slide.msg);
     }
-    const wireTabs = () => root.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { mode = b.dataset.m; edited = false; render(); });
+    const wireTabs = () => root.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { mode = b.dataset.m; edited = false; try { localStorage.setItem('reconLabTab', mode); } catch (e) { } render(); });
+
+    const tabsHtml = () => `<div class="tabs">${[['sensus', 'Lab Sensus'], ['list', 'Daftar per tanggal'], ['mini', 'Hb &amp; Albumin'], ['slide', 'Slide Lab']].map(([m, t]) => `<button data-m="${m}" class="${mode === m ? 'on' : ''}">${t}</button>`).join('')}</div>`;
 
     function render(force) {
       if (!q('#panel').classList.contains('open')) return;
       const body = q('#body');
+      if (mode === 'sensus') {   // berdiri sendiri: tidak tergantung pencarian pasien di halaman
+        if (!LS) LS = labSensusModule(on => setWide(on && mode === 'sensus'));
+        setWide(LS.luas()); q('#acts').style.display = 'none'; setSt('');
+        if (LS.node.isConnected) return;   // jangan ganggu tempelan / proses yang sedang berjalan
+        body.innerHTML = tabsHtml(); body.append(LS.node); wireTabs(); return;
+      }
+      setWide(false);
       q('#acts').style.display = orders.length ? '' : 'none';
-      if (!orders.length) { body.innerHTML = '<p>Cari pasien (centang <b>No RM</b>, isi nomornya, klik <b>Cari</b>). Semua order lab pasien itu akan disusun otomatis di sini.</p>'; setSt(''); return; }
-      const keep = mode !== 'row' && q('#txt') && edited && !force ? q('#txt').value : null;
+      if (!orders.length) { body.innerHTML = tabsHtml() + '<p>Cari pasien (centang <b>No RM</b>, isi nomornya, klik <b>Cari</b>). Semua order lab pasien itu akan disusun otomatis di sini.</p>'; wireTabs(); setSt(''); return; }
+      const keep = q('#txt') && edited && !force ? q('#txt').value : null;
       const p = orders[0], single = new Set(orders.map(o => o.NO_RM)).size === 1;
       const sorted = recentOrders(), hidden = orders.length - sorted.length;
       let h = single
         ? `<div><b>${esc(p.NAMA_PASIEN)}</b><div class="muted">${esc(p.NO_RM)} · ${esc(p.TGL_LAHIR)} · ${esc(p.JENIS_KELAMIN)}</div></div>`
         : `<div class="muted">Hasil pencarian berisi beberapa pasien. Klik baris pasien di tabel untuk memasukkan hasilnya.</div>`;
-      h += `<div class="tabs"><button data-m="row" class="${mode === 'row' ? 'on' : ''}">Baris spreadsheet</button><button data-m="list" class="${mode === 'list' ? 'on' : ''}">Daftar per tanggal</button><button data-m="mini" class="${mode === 'mini' ? 'on' : ''}">Hb &amp; Albumin</button><button data-m="slide" class="${mode === 'slide' ? 'on' : ''}">Slide Lab</button></div>`;
+      h += tabsHtml();
       if (mode === 'slide') return renderSlide(h, force);
       h += `<div>${sorted.map(o => {
         const loaded = !!results[o.ID_KUNJ];
         return `<div class="ord"><input type="checkbox" data-id="${esc(o.ID_KUNJ)}" ${selected.has(o.ID_KUNJ) ? 'checked' : ''} ${loaded ? '' : 'disabled'}>
           <span>${esc(o.TGL_ORDER)} · ${esc(o.INSTALASI_ASAL || '')}${loaded ? '' : ' · <i>belum dimuat</i>'}</span></div>`;
       }).join('')}${hidden > 0 ? `<div class="muted" style="padding-top:4px">${hidden} order lebih lama tidak dipakai (hanya 1 bulan terakhir, maks. 10 order).</div>` : ''}</div>`;
-      if (mode === 'row') {
-        rowCache = buildRow();
-        if (rowCache) {
-          const lab = rowCache.segs.map(s => s.red ? `<span class="red">${esc(s.t)}</span>` : esc(s.t)).join('');
-          h += `<table><tr><th style="width:56%">Lab</th><th>MR</th><th>Nama</th><th>Keterangan</th></tr>
-            <tr><td class="lab">${lab}</td><td>${esc(rowCache.rm)}</td><td>${esc(rowCache.name)}</td><td class="ket">${rowCache.ketList.length ? rowCache.ketList.map(esc).join('<br>') : '–'}</td></tr></table>
-            <div class="muted">Tombol Copy hanya menyalin kolom Lab (merah = di luar nilai rujukan SIMETRIS). Keterangan = kondisi saat ini dari hasil terbaru tiap pemeriksaan; yang sudah terkoreksi tidak ditulis.</div>`;
-        } else h += `<div class="muted">Belum ada hasil yang bisa disusun.</div>`;
-      } else {
-        h += `<textarea id="txt" spellcheck="false"></textarea>`;
-      }
+      h += `<textarea id="txt" spellcheck="false"></textarea>`;
       body.innerHTML = h;
-      if (mode !== 'row') {
+      {
         const txt = q('#txt');
         txt.value = keep != null ? keep : (mode === 'mini' ? buildHbAlb() : buildList());
         if (mode === 'mini') { txt.style.minHeight = '130px'; txt.placeholder = 'Tidak ada hasil Hb / Albumin pada order yang dicentang.'; }
@@ -1855,8 +2271,8 @@ const PPTX = (() => {
       }
       wireTabs(); q('#dl').style.display = 'none'; q('#cp').style.display = '';
       root.querySelectorAll('.ord input').forEach(c => c.onchange = () => { c.checked ? selected.add(c.dataset.id) : selected.delete(c.dataset.id); edited = false; render(); });
-      q('#rf').style.display = mode !== 'row' ? '' : 'none';
-      q('#cp').textContent = mode === 'row' ? 'Copy Lab' : 'Copy';
+      q('#rf').style.display = '';
+      q('#cp').textContent = 'Copy';
       const pending = sorted.filter(o => !results[o.ID_KUNJ]).length;
       setSt(pending && single ? `Memuat hasil… (${pending} order lagi)` : (edited ? 'Teks sudah diedit. Klik "Susun ulang" untuk kembali ke data asli.' : ''));
     }
