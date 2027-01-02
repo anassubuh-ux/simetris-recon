@@ -18,7 +18,7 @@ Atau unduh langsung: [**⬇ Script Tampermonkey (.js)**](https://github.com/anas
 |---|---|
 | Recon X-ray | Gabungkan foto jadi satu PNG dengan identitas. Atur urutan, rasio, zoom, dan putaran |
 | Recon CT | Lembar aksial, koronal, atau sagital. Atur Start, End, dan kepadatan slice |
-| Recon Lab | Baris spreadsheet dengan nilai abnormal merah, daftar per tanggal, Hb & Albumin |
+| Recon Lab | Lab Sensus: lab beberapa pasien sekaligus dari No RM, siap tempel ke sheet sensus. Juga daftar per tanggal, Hb & Albumin |
 | Slide Lab | Tabel lab jadi PowerPoint, sampai 3 tanggal |
 | SS Ekspertise | Radiologi dan PA, versi kesan saja atau lengkap |
 
@@ -51,5 +51,6 @@ Pilih salah satu. Langkah lengkapnya ada di file pemasang.
 ## Batasan
 
 - Cocokkan identitas, sisi R/L, dan hasil dengan SIMETRIS/PACS sebelum dipakai.
+- Lab Sensus hanya untuk pasien yang sedang dirawat tim. Baca catatan tiap pasien sebelum menempel; merah berarti nilai kritis menurut lab.
 - Koronal dan sagital CT disusun ulang dari JPEG aksial dengan proporsi perkiraan. Bukan untuk pengukuran.
 - Bisa berhenti berfungsi bila tampilan SIMETRIS berubah.
