@@ -1572,13 +1572,15 @@ const PPTX = (() => {
   }
   // teks disusun sebagai potongan [teks, warna] supaya warna ikut ke layar dan ke file
   function tulisHasil(h) {
-    const o = [], w = (x) => (x.kritis ? 'kritis' : '');
+    const o = [];
+    // merah: di bawah/atas rujukan, kritis, dinyatakan tidak normal oleh HLR, atau serologi reaktif
+    const w = (x, l) => (x.arah || x.kritis || x.taktahu || (/^(HBsAg|Anti HCV)$/.test(l) && /^(reaktif|reactive|positif|pos)/i.test(x.v)) ? 'merah' : '');
     PETA.forEach(([l]) => {
       if (!(l in h)) return;
       const v = h[l].v;
       if (l === 'ABO') { const q = h.RH ? h.RH.v : '', rh = /pos|\+/i.test(q) ? '+' : /neg|-/i.test(q) ? '-' : ''; o.push(['GolDar ' + v + (/[+-]$/.test(v) ? '' : rh), '']); }
       else if (l === 'RH') { if (!h.ABO) o.push(['Rhesus ' + v, '']); }
-      else o.push([l + ' ' + v, w(h[l])]);
+      else o.push([l + ' ' + v, w(h[l], l)]);
     });
     return o.flatMap((x, i) => (i ? [[' ', ''], x] : [x]));
   }
@@ -1685,12 +1687,12 @@ const PPTX = (() => {
     th{background:#eef6f0;text-align:left;padding:7px 8px;border:1px solid #d5d5d5;font-weight:600;white-space:nowrap}
     td{padding:7px 8px;border:1px solid #ddd;vertical-align:top} tr.tahan td{background:#fff3f1}
     td.rm{white-space:nowrap} td.nm{min-width:130px;font-weight:600} td.lb{min-width:300px;word-break:break-word} td.ct{min-width:190px}
-    .kritis{color:#c00000;font-weight:700} td.kd{min-width:130px}
+    .merah{color:#c00000;font-weight:700} td.kd{min-width:130px}
     .c{font-size:13px;margin-top:3px} .salah{color:#b52b21;font-weight:600} .cek{color:#222;font-weight:600} .info{color:#222}
     footer{position:sticky;bottom:-12px;background:#fff;border-top:1px solid #ddd;padding:10px 0 12px;margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
     small{color:#555;font-size:13px}
     #p:not(.luas) table{table-layout:fixed;font-size:12.5px} #p:not(.luas) th,#p:not(.luas) td{padding:6px;min-width:0;overflow-wrap:break-word}
-    #p:not(.luas) th:nth-child(1){width:30px} #p:not(.luas) th:nth-child(2){width:25%} #p:not(.luas) th:nth-child(4){width:27%} #p:not(.luas) td.kd{font-size:12px;padding:6px 4px}
+    #p:not(.luas) th:nth-child(1){width:30px} #p:not(.luas) th:nth-child(2){width:24%} #p:not(.luas) th:nth-child(4){width:31%} #p:not(.luas) td.kd{font-size:12px;padding:6px 4px}
     #p:not(.luas) td:first-child{text-align:center} .k{color:#555;font-size:12px} .nmr{font-weight:600}
     #p:not(.luas) footer .u,#p:not(.luas) footer .d{padding:8px 11px;font-size:13px}
   </style>
@@ -1699,7 +1701,7 @@ const PPTX = (() => {
       <div>Tempel <b>kolom No RM</b> (G) dari sheet. Supaya nama ikut dicocokkan, tempel <b>kolom C sampai V</b>.</div>
       <textarea id="in" placeholder="Tempel di sini" spellcheck="false"></textarea>
       <div class="b"><button class="u" id="go">Ambil lab</button><button class="d" id="stop" hidden>Hentikan</button><button class="d" id="bersih">Kosongkan</button><label><input type="checkbox" id="fil"> Hanya yang perlu dicek</label><button class="d" id="lbr" hidden>Tabel lengkap</button></div>
-      <div id="st" hidden></div><div id="ket" class="c" hidden>Data 1 bulan terakhir. <span class="kritis">Merah</span>: kritis menurut lab. Kondisi dihitung dari nilai terbaru, bukan diagnosis.</div><div id="ls"></div>
+      <div id="st" hidden></div><div id="ket" class="c" hidden>Data 1 bulan terakhir. <span class="merah">Merah</span>: di bawah atau di atas nilai rujukan. Kondisi dihitung dari nilai terbaru, bukan diagnosis.</div><div id="ls"></div>
     </main>
     <footer><button class="u" id="salin" disabled>Salin kolom Laboratorium</button><button class="d" id="xls" disabled>Unduh untuk Google Sheet</button><button class="d" id="tbl" disabled>Salin tabel</button><small id="kaki" style="flex-basis:100%"></small></footer>
   </div>`;
@@ -1796,7 +1798,7 @@ const PPTX = (() => {
   const JUDUL = ['No', 'Nama', 'Sex', 'DOB', 'Usia', 'No RM', 'Laboratorium', 'Kondisi', 'Catatan'];
   const barisEkspor = () => pasien().map((b, i) => [i + 1, formatNama(b.nama || b.hlr), b.sex, tglLahir(b.lahir), usia(b.lahir), b.rm || b.asli, b.pakai ? b.teks : 'CEK HLR', b.pakai ? b.kondisi : '',
     b.catat.filter((c) => b.pakai ? c[0] !== 'info' : true).map((c) => c[1]).join('; ')]);
-  const WARNA = { kritis: 'C00000' };
+  const WARNA = { merah: 'C00000' };
   // format sel sheet sensus: Calibri 14, tengah mendatar & tegak, dibungkus, bergaris
   const SEL = 'text-align:center;vertical-align:middle;font-family:Calibri;font-size:14pt;white-space:normal;wrap-strategy:4;overflow-wrap:break-word;border:1px solid #000000';
 
